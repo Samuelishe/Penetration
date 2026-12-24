@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7233061de69eb3499d900eb2dd2a00e, type: 3}
+  m_Name: RenaultFTCombat
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.TankCombatProfile
+  Id: renault-ft.girod.sa18
+  MainWeapon: {fileID: 11400000, guid: a3d6c276bd7c7fa4d8a13b784e3805c7, type: 2}
+  Health: 280
+  AutomaticRepair: 4.5
+  RepairCooldown: 9
+  DamagedEngine: 0.62
+  DisabledEngine: 0.22
+  DamagedTrack: 0.57
+  DamagedTraverse: 0.48

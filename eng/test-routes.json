@@ -48,19 +48,33 @@
       "id": "combat-focused",
       "context_route": "combat",
       "tier": "F",
-      "status": "PLANNED",
-      "command": null,
-      "expected_evidence": "HP, ammo limit, cooldown, repair, seeded RNG; EditMode",
-      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode", "-TestFilter", "Penetration.Tests.(CombatRulesTests|SA18AccuracyTests)"],
+      "expected_evidence": "EditMode.xml и Editor.log; здоровье, боекомплект, разброс, перезарядка и ремонт"
+    },
+    {
+      "id": "combat-playmode",
+      "context_route": "combat",
+      "tier": "A",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "PlayMode", "-TestFilter", "Penetration.Tests.R3CombatTests"],
+      "expected_evidence": "PlayMode.xml и Editor.log; реальные зоны, баллистика, границы наведения, оптика и регрессии физики"
     },
     {
       "id": "combat-smoke",
       "context_route": "combat",
-      "tier": "A",
-      "status": "PLANNED",
-      "command": null,
-      "expected_evidence": "Стрельба по мишени, камеры/сведение, броня и модуль",
-      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+      "tier": "M",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/r3-smoke.ps1", "-Player", "<EXE>", "-CombatOnly"],
+      "expected_evidence": "Нативный ввод в обычной камере и оптике, боевая серия, ремонт, настройки, измерения и кадры"
+    },
+    {
+      "id": "combat-impact-review",
+      "context_route": "combat",
+      "tier": "M",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/r3-impact-review.ps1", "-Player", "<EXE>"],
+      "expected_evidence": "Крупные планы боевых следов, поворот башни, ремонт, движение, уничтожение и сброс в Windows Player"
     },
     {
       "id": "visibility-ai",

@@ -7,6 +7,8 @@ param(
 
     [string]$UnityEditor = $env:PENETRATION_UNITY_EDITOR,
 
+    [string]$TestFilter,
+
     [ValidateRange(1, 32)]
     [int]$Workers = 2,
 
@@ -52,6 +54,10 @@ switch ($Action) {
     { $_ -in 'EditMode', 'PlayMode' } { $unityArguments += @('-runTests', '-testPlatform', $Action, '-testResults', "`"$testResults`"") }
     'Build' { $unityArguments += @('-quit', '-standaloneBuildSubtarget', 'Player', '-buildWindows64Player', "`"$player`"") }
     'SyncRider' { $unityArguments += @('-quit', '-executeMethod', 'Packages.Rider.Editor.RiderScriptEditor.SyncSolution') }
+}
+
+if ($TestFilter -and $Action -in @('EditMode', 'PlayMode')) {
+    $unityArguments += @('-testFilter', ('"{0}"' -f $TestFilter))
 }
 
 Write-Host "& `"$UnityEditor`" $($unityArguments -join ' ')"

@@ -1,17 +1,24 @@
+using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Penetration.Vehicle
 {
-    [DisallowMultipleComponent]
+    [DefaultExecutionOrder(20), DisallowMultipleComponent]
     public sealed class ProvingGroundDriver : MonoBehaviour
     {
         [SerializeField] private TrackedVehicle vehicle;
         [SerializeField] private OrbitCamera orbit;
         [SerializeField] private ProvingGroundEnvironment environment;
+        [SerializeField] private ProvingGroundRange combatRange;
 
         private InputActionMap actions;
         private InputAction move, look, zoom, reset, diagnostics, escape, capture, camouflage;
+        private InputAction[] ammoSlots;
+        private InputAction repair, exercise;
+        private readonly FireInterlock trigger = new();
+        private bool queuedFire;
+        private int queuedSlot = -1;
         private Vector3 startPosition;
         private Quaternion startRotation;
         private bool focused;
@@ -25,6 +32,13 @@ namespace Penetration.Vehicle
 
         public TrackedVehicle Vehicle => vehicle;
         public OrbitCamera Orbit => orbit;
+        public ProvingGroundRange Range => combatRange;
+        public CombatVehicle Combat => combatRange == null ? null : combatRange.Player;
+        public CombatVehicle ObservedTarget { get; private set; }
+        public Vector3 ActualMarker { get; private set; }
+        public float MarkerTravel { get; private set; }
+        public bool CoverBetweenGunAndTarget { get; private set; }
+        public bool Paused => paused;
         public bool DiagnosticsEnabled { get; private set; }
         public bool HasControl => focused && captured && !paused;
         public bool WindowFocused => focused;
@@ -38,6 +52,7 @@ namespace Penetration.Vehicle
         }
 
         public void SetEnvironment(ProvingGroundEnvironment ground) => environment = ground;
+        public void SetRange(ProvingGroundRange range) => combatRange = range;
 
         private void Awake()
         {
@@ -57,6 +72,12 @@ namespace Penetration.Vehicle
             escape = actions.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             capture = actions.AddAction("Capture", InputActionType.Button, "<Mouse>/leftButton");
             camouflage = actions.AddAction("Camouflage", InputActionType.Button, "<Keyboard>/c");
+            ammoSlots = new InputAction[3];
+            for (var slot = 0; slot < ammoSlots.Length; slot++)
+                ammoSlots[slot] = actions.AddAction($"Ammunition {slot + 1}", InputActionType.Button,
+                    $"<Keyboard>/{slot + 1}");
+            repair = actions.AddAction("Repair", InputActionType.Button, "<Keyboard>/4");
+            exercise = actions.AddAction("Service exercise", InputActionType.Button, "<Keyboard>/t");
         }
 
         private void OnEnable()
@@ -76,7 +97,10 @@ namespace Penetration.Vehicle
 
         private void OnDestroy() => actions?.Dispose();
 
-        private void OnApplicationFocus(bool hasFocus) => UpdateFocus(hasFocus);
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (isActiveAndEnabled) UpdateFocus(hasFocus);
+        }
 
         private void UpdateFocus(bool hasFocus)
         {
@@ -93,6 +117,9 @@ namespace Penetration.Vehicle
         private void SetCursor(bool value)
         {
             captured = value;
+            trigger.Disarm();
+            queuedFire = false;
+            queuedSlot = -1;
             Cursor.lockState = value ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !value;
             vehicle?.SetCommand(default);
@@ -112,6 +139,10 @@ namespace Penetration.Vehicle
         {
             vehicle.ResetAt(startPosition, startRotation);
             visuals?.ResetMotion();
+            combatRange?.Restore();
+            trigger.Disarm();
+            queuedFire = false;
+            queuedSlot = -1;
             if (environment != null)
                 environment.Restore();
             orbit.Recenter(startRotation.eulerAngles.y);
@@ -122,6 +153,8 @@ namespace Penetration.Vehicle
 
         private void Update()
         {
+            queuedFire = false;
+            queuedSlot = -1;
             UpdateFocus(PlayerWindowFocus.HasFocus);
             if (!focused)
                 return;
@@ -137,6 +170,7 @@ namespace Penetration.Vehicle
             {
                 SetPause(false);
                 SetCursor(true);
+                return;
             }
 
             if (!HasControl)
@@ -145,7 +179,11 @@ namespace Penetration.Vehicle
             if (diagnostics.WasPressedThisFrame())
                 DiagnosticsEnabled = !DiagnosticsEnabled;
             if (reset.WasPressedThisFrame())
+            {
                 ResetToStart();
+                return;
+            }
+
             if (camouflage.WasPressedThisFrame())
                 visuals?.CyclePaint();
 
@@ -156,7 +194,40 @@ namespace Penetration.Vehicle
             if (!discardDelta)
                 orbit.Look(look.ReadValue<Vector2>(), zoom.ReadValue<float>());
             discardDelta = false;
-            visuals?.FollowView(orbit.ViewDirection, Time.deltaTime);
+            if (Combat == null || Combat.IsDestroyed) return;
+            queuedFire = trigger.Update(capture.IsPressed(), capture.WasPressedThisFrame());
+            for (var slot = 0; slot < ammoSlots.Length; slot++)
+                if (ammoSlots[slot].WasPressedThisFrame())
+                    queuedSlot = slot;
+            if (repair.WasPressedThisFrame()) Combat.Repair();
+            if (exercise.WasPressedThisFrame()) combatRange.ServiceExercise();
+        }
+
+        private void LateUpdate()
+        {
+            var combat = Combat;
+            if (combat == null || !HasControl || combat.IsDestroyed) return;
+            var cameraRay = orbit.Lens.ViewportPointToRay(new Vector3(.5f, .5f));
+            var world = combatRange.World;
+            var aim = cameraRay.GetPoint(190f);
+            ObservedTarget = null;
+            if (world.Trace(cameraRay.origin, cameraRay.direction, 190f, combat, out var selected, out var zone))
+            {
+                aim = selected.point;
+                ObservedTarget = zone == null ? null : zone.Owner;
+            }
+
+            combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), Time.deltaTime);
+            var muzzle = combat.Mount.Muzzle.position;
+            var range = Mathf.Clamp(Vector3.Distance(muzzle, aim), .15f, 190f);
+            var direction = combat.Mount.Direction;
+            var ammo = combat.Weapon.SelectedAmmo;
+            var blocked = world.Predict(combat, muzzle, direction, Mathf.Min(ammo.Lifetime, range / ammo.Speed),
+                out var marker, out var travel, out var zoneHit);
+            ActualMarker = marker;
+            MarkerTravel = travel;
+            CoverBetweenGunAndTarget = world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
+                muzzle, direction) != null || blocked && zoneHit == null && travel < range - .45f;
         }
 
         private void OnGUI()
@@ -169,13 +240,17 @@ namespace Penetration.Vehicle
             heading ??= new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, richText = false };
             text ??= new GUIStyle(GUI.skin.label) { fontSize = 13, richText = false };
 
-            GUI.Box(new Rect(12, 12, 352, 91), GUIContent.none);
-            GUI.Label(new Rect(22, 17, 292, 23), $"RENAULT FT   {vehicle.Body.linearVelocity.magnitude * 3.6f:F1} км/ч",
-                heading);
-            GUI.Label(new Rect(22, 41, 292, 18), "WASD — гусеницы  •  Мышь / колесо — камера", text);
-            GUI.Label(new Rect(22, 59, 292, 18), "R — сброс   F3 — диагностика   Esc — пауза", text);
+            if (Combat == null)
+            {
+                GUI.Box(new Rect(12, 12, 352, 91), GUIContent.none);
+                GUI.Label(new Rect(22, 17, 292, 23),
+                    $"RENAULT FT   {vehicle.Body.linearVelocity.magnitude * 3.6f:F1} км/ч",
+                    heading);
+                GUI.Label(new Rect(22, 41, 292, 18), "WASD — гусеницы  •  Мышь / колесо — камера", text);
+                GUI.Label(new Rect(22, 59, 292, 18), "R — сброс   F3 — диагностика   Esc — пауза", text);
 
-            GUI.Label(new Rect(22, 77, 332, 18), "Башня и орудие следуют за взглядом   C — окраска", text);
+                GUI.Label(new Rect(22, 77, 332, 18), "WASD — движение   C — окраска", text);
+            }
 
             if (paused)
             {
@@ -210,6 +285,8 @@ namespace Penetration.Vehicle
             var left = vehicle.LeftTrack;
             var right = vehicle.RightTrack;
             var center = vehicle.Body.worldCenterOfMass;
+            var saved = GUI.matrix;
+            if (Combat != null) GUI.matrix = Matrix4x4.Translate(new Vector3(0, -91f, 0)) * saved;
             GUI.Box(new Rect(12, 109, 352, 134), GUIContent.none);
             GUI.Label(new Rect(22, 114, 332, 18),
                 $"Крен {roll:F1}°  Тангаж {pitch:F1}°  Решатель {vehicle.StepMilliseconds:F2} мс", text);
@@ -220,6 +297,7 @@ namespace Penetration.Vehicle
             GUI.Label(new Rect(22, 168, 332, 18), "Опоры от кормы: ход, см  /  * буксование", text);
             DrawSupports(false, 186);
             DrawSupports(true, 205);
+            GUI.matrix = saved;
         }
 
         private void DrawSupports(bool right, int y)

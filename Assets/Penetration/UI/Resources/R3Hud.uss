@@ -1,0 +1,58 @@
+.combat-deck {
+    position: absolute;
+    color: rgb(239, 235, 221);
+    font-size: 15px;
+}
+.combat-pod {
+    background-color: rgba(21, 28, 24, 0.91);
+    border-top-color: rgb(159, 142, 97);
+    border-top-width: 1px;
+    padding: 9px 13px;
+}
+.combat-caption {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    color: rgb(207, 201, 178);
+}
+.combat-value {
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+.combat-ammo {
+    padding: 3px 5px;
+    margin-top: 2px;
+    border-left-color: rgb(116, 116, 102);
+    border-left-width: 2px;
+}
+.combat-ammo-selected {
+    color: rgb(255, 224, 148);
+    border-left-color: rgb(236, 189, 94);
+    background-color: rgba(225, 171, 77, 0.14);
+}
+.combat-hint {
+    background-color: rgba(21, 28, 24, 0.81);
+    padding: 4px 10px;
+    color: rgb(233, 228, 210);
+    -unity-text-align: middle-center;
+}
+.combat-ready {
+    color: rgb(218, 233, 210);
+}
+.combat-caution {
+    color: rgb(255, 205, 129);
+}
+.combat-alert {
+    color: rgb(255, 158, 142);
+    -unity-font-style: bold;
+}
+.combat-speed {
+    font-size: 16px;
+    -unity-font-style: bold;
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+.combat-module {
+    font-size: 14px;
+    margin-top: 3px;
+    white-space: normal;
+}

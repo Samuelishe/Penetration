@@ -23,6 +23,7 @@ namespace Penetration.Vehicle
         private bool recordFrames;
         private bool r2;
         private RenaultFTVisuals visuals;
+        private Penetration.Combat.GunMount gunMount;
         private TrackedVehicle Vehicle => driver.Vehicle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -52,6 +53,7 @@ namespace Penetration.Vehicle
             marks = markers.transform;
             Application.runInBackground = true;
             visuals = Vehicle.GetComponent<RenaultFTVisuals>();
+            gunMount = driver.Combat?.Mount;
             if (r2)
                 ProvingGroundGraphics.ApplyRuntime(new Vector2Int(2560, 1440), FullScreenMode.Windowed,
                     QualitySettings.names.Length - 1, 4, false, -1);
@@ -154,8 +156,8 @@ namespace Penetration.Vehicle
                 }
                 if (r2)
                 {
-                    maxTurret = Mathf.Max(maxTurret, Mathf.Abs(visuals.TurretYaw));
-                    maxElevation = Mathf.Max(maxElevation, visuals.GunElevation);
+                    maxTurret = Mathf.Max(maxTurret, Mathf.Abs((gunMount == null ? 0f : gunMount.Yaw)));
+                    maxElevation = Mathf.Max(maxElevation, (gunMount == null ? 0f : gunMount.Elevation));
                     seenPaint |= 1 << visuals.PaintIndex;
                     if (!pauseCaptured && File.Exists(Path.Combine(directory, "native-pause")))
                     {
@@ -272,7 +274,8 @@ namespace Penetration.Vehicle
             for (var index = 0; index < 3; index++)
             {
                 driver.Orbit.Recenter(115f + 58f * index, 12f + index * 5f, 4.7f);
-                visuals.FollowView(driver.Orbit.ViewDirection, .7f);
+                if (gunMount != null) gunMount.Aim(driver.Combat.Profile.MainWeapon,
+                    gunMount.Muzzle.position + driver.Orbit.ViewDirection * 190f, 1f, .7f);
                 yield return new WaitForSeconds(.35f);
                 yield return Capture($"13-paint-{index + 1}");
                 visuals.CyclePaint();
@@ -281,7 +284,7 @@ namespace Penetration.Vehicle
 
         private IEnumerator CaptureSideAndLabels()
         {
-            var board = FindObjectsByType<TextMesh>(FindObjectsSortMode.None).Single(label => label.text == "РАЗГОН");
+            var board = FindObjectsByType<TextMesh>().Single(label => label.text == "РАЗГОН");
             var mesh = board.GetComponent<MeshRenderer>();
             Check(mesh.sharedMaterial.shader.name == "Penetration/World Sign Text" &&
                 mesh.sharedMaterial.mainTexture != null && mesh.sharedMaterial.shader.isSupported,

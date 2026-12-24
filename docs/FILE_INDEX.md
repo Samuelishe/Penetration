@@ -42,7 +42,6 @@
 
 | Область | Предполагаемый путь |
 |---|---|
-| UI | Assets/Penetration/UI/ |
 | Внешние ассеты | отдельные папки по происхождению/Package Manager |
 | Сборки, evidence | out/, TestResults/ (ignored) |
 
@@ -50,7 +49,16 @@ R0-BOOTSTRAP: заменить предполагаемые пути факти�
 
 ## Есть в R2
 
-- `Assets/Penetration/Scripts/Vehicle/RenaultFTVisuals.cs` — замкнутые ленты траков, катки, подвеска, мышь и материалы Renault FT. `ProvingGroundGraphics.cs` — локальные настройки Windows Player.
+- `Assets/Penetration/Scripts/Vehicle/RenaultFTVisuals.cs` — замкнутые ленты траков, катки, подвеска и материалы Renault FT. `ProvingGroundGraphics.cs` — локальные настройки Windows Player.
 - `Assets/Penetration/Editor/RenaultFTAuthoring.cs` — обновление префаба, составные физические оболочки и импорт PBR. `art-source/renault-ft/r2-preview/textures.py` — собственные карты окраски и металла.
 - `Assets/Penetration/Tests/PlayMode/R1PhysicsTests.cs` — исходные регрессии R1 и новые проверки R2. `eng/r1-smoke.ps1 -R2` — нативный ввод, экранные режимы, сравнение при движении и замер. `WorldCourseLabels.cs` и `Art/ProvingGround/Resources/WorldSignText.shader` отвечают за надписи с учётом глубины.
 - [R2_ACCEPTANCE](R2_ACCEPTANCE.md) — соответствие между входными кадрами владельца, исправлениями и доказательствами.
+
+## Есть в R3
+
+- `Assets/Penetration/Scripts/Vehicle/Combat/` — установки, команды, конфигурации, HP, боевые зоны, снаряды, ремонт и эффекты.
+- `Assets/Penetration/Data/{SA18,RenaultFTCombat}.asset`, `Editor/CombatRangeAuthoring.cs` — игровые параметры и авторинг мишеней на существующей сцене.
+- `Assets/Penetration/Scripts/Vehicle/CombatHud.cs`, `Assets/Penetration/UI/Resources/` — интерфейс боя и оптики. `FireInterlock.cs` — управление ЛКМ после возврата фокуса.
+- `CombatRulesTests.cs`, `SA18AccuracyTests.cs`, `R3CombatTests.cs`, `eng/native-player.ps1`, `eng/r3-smoke.ps1` — правила, интеграция и нативный прогон.
+- [Ведомость приёмки R3](R3_ACCEPTANCE.md).
+- `ImpactSurfaces.cs`, `ImpactDecals.cs`, `ImpactMark.shader`, `R3ImpactReview.cs`, `eng/r3-impact-review.ps1` — привязка следов к отображаемым деталям и визуальный прогон.

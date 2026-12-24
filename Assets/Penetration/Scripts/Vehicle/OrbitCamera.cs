@@ -1,23 +1,43 @@
+using Penetration.Combat;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Penetration.Vehicle
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(-20), DisallowMultipleComponent, RequireComponent(typeof(Camera))]
     public sealed class OrbitCamera : MonoBehaviour
     {
+        private const float StartPitch = 4.6f;
+        private const float StartDistance = 7.6f;
+        private static readonly float[] ScopeFov = { 30f, 18f, 10f };
+
         [SerializeField] private Transform target;
         [SerializeField] private LayerMask obstacles = Physics.DefaultRaycastLayers;
-        [SerializeField] private float aimHeight = 1.25f;
-        [SerializeField] private float sensitivity = 0.16f;
-        [SerializeField] private float probeRadius = 0.27f;
+        [SerializeField] private float orbitHeight = 2.68f;
+        [SerializeField] private float sensitivity = .16f;
+        [SerializeField] private float probeRadius = .27f;
         [SerializeField] private float minimumDistance = 3.4f;
         [SerializeField] private float maximumDistance = 13f;
 
+        private readonly RaycastHit[] probes = new RaycastHit[24];
         private Vector3 followPoint;
+        private Camera lens;
+        private float wideFov, scopeBlend;
+        private int scopeStep = -1;
+        private Renderer[] ownRenderers;
+        private ShadowCastingMode[] ownShadowModes;
+        private bool hideTank;
 
+        public bool IsScoped => scopeStep >= 0;
+        public int ScopeStep => scopeStep;
+        public float ScopeMagnification => Mathf.Tan(wideFov * .5f * Mathf.Deg2Rad) /
+            Mathf.Tan(lens.fieldOfView * .5f * Mathf.Deg2Rad);
+        public bool OpticsSettled => IsScoped && scopeBlend > .995f &&
+            Mathf.Abs(lens.fieldOfView - ScopeFov[scopeStep]) < .15f;
+        public Camera Lens => lens;
         public float Yaw { get; private set; }
-        public float Pitch { get; private set; } = 18f;
-        public float RequestedDistance { get; private set; } = 6.6f;
+        public float Pitch { get; private set; } = StartPitch;
+        public float RequestedDistance { get; private set; } = StartDistance;
         public float ActualDistance { get; private set; }
         public Vector3 ViewDirection => Quaternion.Euler(Pitch, Yaw, 0f) * Vector3.forward;
 
@@ -29,45 +49,102 @@ namespace Penetration.Vehicle
 
         public void Look(Vector2 mouseDelta, float wheelDelta)
         {
-            Yaw = Mathf.Repeat(Yaw + mouseDelta.x * sensitivity + 180f, 360f) - 180f;
-            Pitch = Mathf.Clamp(Pitch - mouseDelta.y * sensitivity, -12f, 70f);
-            if (Mathf.Abs(wheelDelta) > 0.001f)
-                RequestedDistance = Mathf.Clamp(RequestedDistance - Mathf.Sign(wheelDelta) * 0.85f,
+            var gain = IsScoped ? sensitivity / ScopeMagnification : sensitivity;
+            Yaw = Mathf.Repeat(Yaw + mouseDelta.x * gain + 180f, 360f) - 180f;
+            Pitch = Mathf.Clamp(Pitch - mouseDelta.y * gain, -12f, 70f);
+            if (wheelDelta > .001f && (IsScoped || RequestedDistance <= minimumDistance + .001f))
+                scopeStep = Mathf.Min(scopeStep + 1, ScopeFov.Length - 1);
+            else if (wheelDelta < -.001f && IsScoped)
+                scopeStep--;
+            else if (Mathf.Abs(wheelDelta) > .001f)
+                RequestedDistance = Mathf.Clamp(RequestedDistance - Mathf.Sign(wheelDelta) * .85f,
                     minimumDistance, maximumDistance);
         }
 
-        public void Recenter(float yaw = 0f, float pitch = 18f, float distance = 6.6f)
+        public void Recenter(float yaw = 0f, float pitch = StartPitch, float distance = StartDistance)
         {
             Yaw = yaw;
             Pitch = Mathf.Clamp(pitch, -12f, 70f);
             RequestedDistance = Mathf.Clamp(distance, minimumDistance, maximumDistance);
+            scopeStep = -1;
+            scopeBlend = 0f;
             Place(true);
         }
 
-        private void Start() => Place(true);
+        private void Awake()
+        {
+            lens = GetComponent<Camera>();
+            wideFov = lens.fieldOfView;
+        }
 
+        private void Start() => Place(true);
         private void LateUpdate() => Place(false);
+        private void OnDisable() => ShowOwnTank(true);
 
         private void Place(bool snap)
         {
-            if (target == null)
-                return;
+            if (target == null) return;
 
-            var requestedPoint = target.position + Vector3.up * aimHeight;
-            followPoint = snap ? requestedPoint : Vector3.Lerp(followPoint, requestedPoint,
+            var desiredPivot = target.position + Vector3.up * orbitHeight;
+            followPoint = snap ? desiredPivot : Vector3.Lerp(followPoint, desiredPivot,
                 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
-            var pivot = followPoint;
             var orbit = Quaternion.Euler(Pitch, Yaw, 0f);
             var direction = orbit * Vector3.back;
-            var safe = RequestedDistance;
-            if (Physics.SphereCast(pivot, probeRadius, direction, out var hit, safe, obstacles, QueryTriggerInteraction.Ignore))
-                safe = Mathf.Max(0.12f, hit.distance - 0.08f);
+            var safe = ClearDistance(followPoint, direction, RequestedDistance, probeRadius);
 
-            // К препятствию приближаемся сразу, после прохода возвращаемся плавно.
+            // Сразу останавливаемся у преграды и плавно возвращаемся на прежнюю дистанцию.
             ActualDistance = snap || safe < ActualDistance
                 ? safe
                 : Mathf.Lerp(ActualDistance, safe, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
-            transform.SetPositionAndRotation(pivot + direction * ActualDistance, orbit);
+            var frame = 1f - Mathf.Exp(-15f * Time.unscaledDeltaTime);
+            scopeBlend = snap ? 0f : Mathf.Lerp(scopeBlend, IsScoped ? 1f : 0f, frame);
+            var fov = IsScoped ? ScopeFov[scopeStep] : wideFov;
+            lens.fieldOfView = snap ? wideFov : Mathf.Lerp(lens.fieldOfView, fov, frame);
+            lens.nearClipPlane = Mathf.Lerp(.16f, .055f, scopeBlend);
+
+            var eye = followPoint + Quaternion.Euler(0f, Yaw, 0f) * new Vector3(0f, -.24f, .38f);
+            eye.y = Mathf.Max(eye.y, target.TransformPoint(new Vector3(0f, 2.18f, 0f)).y + .12f);
+            var offset = Vector3.Lerp(direction * ActualDistance, eye - followPoint, scopeBlend);
+            offset += Vector3.up * (Mathf.Sin(scopeBlend * Mathf.PI) * .25f);
+            var position = followPoint;
+            if (offset.sqrMagnitude > .001f)
+                position += offset.normalized * ClearDistance(followPoint, offset.normalized, offset.magnitude, .16f);
+            ShowOwnTank(scopeBlend < .86f);
+            transform.SetPositionAndRotation(position, orbit);
+        }
+
+        private float ClearDistance(Vector3 origin, Vector3 direction, float distance, float radius)
+        {
+            var count = Physics.SphereCastNonAlloc(origin, radius, direction, probes, distance,
+                obstacles, QueryTriggerInteraction.Ignore);
+            var clear = distance;
+            for (var index = 0; index < count; index++)
+            {
+                var hit = probes[index];
+                if (hit.transform.IsChildOf(target)) continue;
+                clear = Mathf.Min(clear, Mathf.Max(.025f, hit.distance - .055f));
+            }
+            return clear;
+        }
+
+        private void ShowOwnTank(bool visible)
+        {
+            if (hideTank == !visible) return;
+            hideTank = !visible;
+            if (target != null && target.TryGetComponent<CombatVehicle>(out var vehicle) && vehicle.World != null)
+                vehicle.World.ShowImpactDecals(vehicle, visible);
+            if (!visible)
+            {
+                ownRenderers = target.GetComponentsInChildren<Renderer>(true);
+                ownShadowModes = new ShadowCastingMode[ownRenderers.Length];
+            }
+            for (var index = 0; index < ownRenderers.Length; index++)
+            {
+                var renderer = ownRenderers[index];
+                if (renderer == null) continue;
+                if (!visible) ownShadowModes[index] = renderer.shadowCastingMode;
+                renderer.shadowCastingMode = visible ? ownShadowModes[index] : ShadowCastingMode.ShadowsOnly;
+            }
         }
     }
 }

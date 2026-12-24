@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -52,6 +53,7 @@ namespace Penetration.Vehicle
         private int debrisLayerMask;
         private Support[] supports = Array.Empty<Support>();
         private TrackCommand command;
+        private CombatVehicle combat;
 
         public TrackedVehicleProfile Profile => profile;
         public Rigidbody Body { get; private set; }
@@ -64,6 +66,7 @@ namespace Penetration.Vehicle
         private void Awake()
         {
             Body = GetComponent<Rigidbody>();
+            combat = GetComponent<CombatVehicle>();
             physicsScene = gameObject.scene.GetPhysicsScene();
             var debrisLayer = LayerMask.NameToLayer(BreakableObstacle.DebrisLayerName);
             debrisLayerMask = debrisLayer < 0 ? 0 : 1 << debrisLayer;
@@ -100,7 +103,7 @@ namespace Penetration.Vehicle
             Body.mass = profile.Mass;
             Body.centerOfMass = profile.CenterOfMass;
             Body.interpolation = RigidbodyInterpolation.Interpolate;
-            Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            Body.collisionDetectionMode = Body.isKinematic ? CollisionDetectionMode.ContinuousSpeculative : CollisionDetectionMode.ContinuousDynamic;
             Body.solverIterations = 10;
             Body.solverVelocityIterations = 4;
             supports = new Support[profile.StationCount * 2];
@@ -117,12 +120,14 @@ namespace Penetration.Vehicle
             var rotation = Body.rotation;
             var up = rotation * Vector3.up;
             var forward = rotation * Vector3.forward;
-            LeftTrack = SolveTrack(false, command.Left, up, forward, rotation, dt);
-            RightTrack = SolveTrack(true, command.Right, up, forward, rotation, dt);
+            var leftPower = combat == null ? 1f : combat.DriveFactor(ModuleId.LeftTrack);
+            var rightPower = combat == null ? 1f : combat.DriveFactor(ModuleId.RightTrack);
+            LeftTrack = SolveTrack(false, command.Left * leftPower, leftPower, up, forward, rotation, dt);
+            RightTrack = SolveTrack(true, command.Right * rightPower, rightPower, up, forward, rotation, dt);
             StepMilliseconds = (Stopwatch.GetTimestamp() - start) * (1000f / Stopwatch.Frequency);
         }
 
-        private TrackState SolveTrack(bool right, float request, Vector3 up, Vector3 forward,
+        private TrackState SolveTrack(bool right, float request, float power, Vector3 up, Vector3 forward,
             Quaternion rotation, float dt)
         {
             var first = right ? profile.StationCount : 0;
@@ -161,7 +166,7 @@ namespace Penetration.Vehicle
                 var tangentGravity = Vector3.ProjectOnPlane(Physics.gravity, sample.Normal);
                 var fx = drive
                     ? Mathf.Clamp(massShare * CorrAcceleration(slip, 6f, dt),
-                        -profile.TrackForce / contacts, profile.TrackForce / contacts)
+                        -profile.TrackForce * power / contacts, profile.TrackForce * power / contacts)
                     : massShare * (CorrAcceleration(-vForward, 14f, dt) - Vector3.Dot(tangentGravity, longitudinal));
                 if (drive)
                     fx -= sample.NormalLoad * profile.RollingResistance * Mathf.Clamp(vForward / 0.25f, -1f, 1f);

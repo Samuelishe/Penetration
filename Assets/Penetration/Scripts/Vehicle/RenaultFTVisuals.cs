@@ -16,18 +16,14 @@ namespace Penetration.Vehicle
         [SerializeField] private Paint[] paints = Array.Empty<Paint>();
 
         private TrackedVehicle vehicle;
-        private Part turret, gun;
         private Belt left, right;
         private MeshRenderer[] painted;
         private Material[][] originalSlots;
         private int paintIndex;
-        private float yaw, elevation;
 
         public float LeftPhase => left.Phase;
         public float RightPhase => right.Phase;
         public int PaintIndex => paintIndex;
-        public float TurretYaw => yaw;
-        public float GunElevation => elevation;
 
         public void Configure(Paint[] finishes) => paints = finishes;
 
@@ -35,8 +31,6 @@ namespace Penetration.Vehicle
         {
             vehicle = GetComponent<TrackedVehicle>();
             var parts = GetComponentsInChildren<Transform>();
-            turret = new Part(transform, parts.Single(part => part.name == "Turret_Yaw"));
-            gun = new Part(transform, parts.Single(part => part.name == "Gun_Pitch_SA18"));
             left = new Belt(transform, parts, "L", false);
             right = new Belt(transform, parts, "R", true);
             if (paints.Length == 0)
@@ -71,26 +65,8 @@ namespace Penetration.Vehicle
         private int PaintSlot(Material material) => material == paints[0].Armour ? 0 :
             material == paints[0].Fittings ? 1 : material == paints[0].Casting ? 2 : -1;
 
-        public void FollowView(Vector3 worldDirection, float seconds)
-        {
-            var view = transform.InverseTransformDirection(worldDirection);
-            var horizontal = new Vector2(view.x, view.z).magnitude;
-            if (horizontal > .001f)
-            {
-                var wantedYaw = Mathf.Atan2(view.x, view.z) * Mathf.Rad2Deg;
-                yaw = Mathf.DeltaAngle(0f, Mathf.MoveTowardsAngle(yaw, wantedYaw, 38f * seconds));
-            }
-            var wantedElevation = Mathf.Atan2(view.y, horizontal) * Mathf.Rad2Deg;
-            elevation = Mathf.MoveTowards(elevation, Mathf.Clamp(wantedElevation, -7f, 28f), 24f * seconds);
-            turret.Rotate(Vector3.up, yaw);
-            gun.Rotate(Vector3.right, -elevation);
-        }
-
         public void ResetMotion()
         {
-            yaw = elevation = 0f;
-            turret.Rotate(Vector3.up, 0f);
-            gun.Rotate(Vector3.right, 0f);
             left.Reset();
             right.Reset();
         }
