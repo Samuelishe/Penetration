@@ -1,0 +1,94 @@
+{
+  "materials": [
+    {
+      "name": "Olive armour",
+      "srgb": [
+        72,
+        80,
+        56
+      ],
+      "metallic": 0.24,
+      "smoothness": 0.37
+    },
+    {
+      "name": "Olive fittings",
+      "srgb": [
+        87,
+        91,
+        65
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.42
+    },
+    {
+      "name": "Olive cast steel",
+      "srgb": [
+        71,
+        79,
+        60
+      ],
+      "metallic": 0.29,
+      "smoothness": 0.37
+    },
+    {
+      "name": "Rivets and fasteners",
+      "srgb": [
+        88,
+        90,
+        70
+      ],
+      "metallic": 0.43,
+      "smoothness": 0.48
+    },
+    {
+      "name": "Worn steel",
+      "srgb": [
+        101,
+        102,
+        91
+      ],
+      "metallic": 0.6,
+      "smoothness": 0.47
+    },
+    {
+      "name": "Dark track steel",
+      "srgb": [
+        65,
+        61,
+        53
+      ],
+      "metallic": 0.58,
+      "smoothness": 0.36
+    },
+    {
+      "name": "Blued steel",
+      "srgb": [
+        56,
+        62,
+        61
+      ],
+      "metallic": 0.71,
+      "smoothness": 0.57
+    },
+    {
+      "name": "Recesses",
+      "srgb": [
+        26,
+        28,
+        26
+      ],
+      "metallic": 0.08,
+      "smoothness": 0.18
+    },
+    {
+      "name": "Oxidised exhaust",
+      "srgb": [
+        105,
+        72,
+        51
+      ],
+      "metallic": 0.41,
+      "smoothness": 0.31
+    }
+  ]
+}

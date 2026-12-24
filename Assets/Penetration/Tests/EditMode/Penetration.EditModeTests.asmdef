@@ -1,0 +1,7 @@
+{
+  "name": "Penetration.EditModeTests",
+  "rootNamespace": "Penetration.Tests",
+  "references": ["Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

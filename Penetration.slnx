@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+  </Configurations>
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Penetration.EditModeTests.csproj" />
+</Solution>

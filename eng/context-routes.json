@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "purpose": "Точные owner-маршруты; не осуществляет поиск, не является источником истины. source_hints — только подсказки, могут не существовать.",
+  "baseline": [
+    "AGENTS.md",
+    "docs/PROJECT_STATE.md",
+    "docs/INDEX.md"
+  ],
+  "routes": [
+    {
+      "id": "bootstrap",
+      "summary": "Первый Unity-проект и проверяемая поставка",
+      "docs": [
+        "docs/PROJECT_VISION.md",
+        "docs/ARCHITECTURE.md",
+        "docs/ENVIRONMENT.md",
+        "docs/CODING_GUIDELINES.md",
+        "docs/DEVELOPMENT.md",
+        "docs/VERSIONING.md",
+        "docs/TEST_EXECUTION.md",
+        "docs/THIRD_PARTY.md"
+      ],
+      "budget_chars": 30000,
+      "source_hints_planned_or_current": [
+        "Assets/",
+        "Packages/",
+        "ProjectSettings/",
+        "eng/"
+      ]
+    },
+    {
+      "id": "physics",
+      "summary": "Движение гусеничных машин",
+      "docs": [
+        "docs/ARCHITECTURE.md",
+        "docs/TANK_DATA.md",
+        "docs/VEHICLE_PHYSICS.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/Tests/",
+        "Assets/Penetration/Scenes/"
+      ]
+    },
+    {
+      "id": "tank-data",
+      "summary": "Исторические данные и совместимость",
+      "docs": [
+        "docs/TANK_DATA.md",
+        "docs/COMBAT.md",
+        "docs/ASSET_PIPELINE.md",
+        "docs/THIRD_PARTY.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Data/",
+        "Assets/Penetration/Prefabs/"
+      ]
+    },
+    {
+      "id": "combat",
+      "summary": "Орудия, HP, боеприпасы, ремонт",
+      "docs": [
+        "docs/COMBAT.md",
+        "docs/TANK_DATA.md",
+        "docs/UX_CONTRACT.md",
+        "docs/VISIBILITY.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 23000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/Tests/"
+      ]
+    },
+    {
+      "id": "ai",
+      "summary": "Навигация и поведение",
+      "docs": [
+        "docs/AI.md",
+        "docs/VISIBILITY.md",
+        "docs/BATTLE.md",
+        "docs/VEHICLE_PHYSICS.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/Scenes/",
+        "Assets/Penetration/Tests/"
+      ]
+    },
+    {
+      "id": "battle",
+      "summary": "Правила матчей и итог",
+      "docs": [
+        "docs/BATTLE.md",
+        "docs/COMBAT.md",
+        "docs/VISIBILITY.md",
+        "docs/PROGRESSION.md",
+        "docs/UX_CONTRACT.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/Scenes/"
+      ]
+    },
+    {
+      "id": "progression",
+      "summary": "Ангар, исследования, экономика",
+      "docs": [
+        "docs/PROGRESSION.md",
+        "docs/TANK_DATA.md",
+        "docs/UX_CONTRACT.md",
+        "docs/ARCHITECTURE.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Data/",
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/UI/"
+      ]
+    },
+    {
+      "id": "assets",
+      "summary": "Производство модели и импорт",
+      "docs": [
+        "docs/ASSET_PIPELINE.md",
+        "docs/TANK_DATA.md",
+        "docs/RENDERING.md",
+        "docs/THIRD_PARTY.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "art-source/",
+        "Assets/Penetration/Art/",
+        "Assets/Penetration/Prefabs/",
+        "Assets/Penetration/Editor/"
+      ]
+    },
+    {
+      "id": "ui",
+      "summary": "Камера, интерфейс, управление",
+      "docs": [
+        "docs/UX_CONTRACT.md",
+        "docs/UI_DESIGN.md",
+        "docs/COMBAT.md",
+        "docs/PROGRESSION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/UI/",
+        "Assets/Penetration/Scripts/"
+      ]
+    },
+    {
+      "id": "rendering",
+      "summary": "URP и измеримая производительность",
+      "docs": [
+        "docs/RENDERING.md",
+        "docs/ASSET_PIPELINE.md",
+        "docs/ENVIRONMENT.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Art/",
+        "Assets/Penetration/Scenes/",
+        "ProjectSettings/"
+      ]
+    },
+    {
+      "id": "release",
+      "summary": "Проверяемая сборка и версия",
+      "docs": [
+        "docs/ENVIRONMENT.md",
+        "docs/VERSIONING.md",
+        "docs/DEVELOPMENT.md",
+        "docs/TEST_EXECUTION.md",
+        "docs/THIRD_PARTY.md"
+      ],
+      "budget_chars": 23000,
+      "source_hints_planned_or_current": [
+        "eng/",
+        "ProjectSettings/",
+        "Packages/"
+      ]
+    },
+    {
+      "id": "docs",
+      "summary": "Навигация и governance документации",
+      "docs": [
+        "docs/DOCUMENTATION_GOVERNANCE.md",
+        "docs/FILE_INDEX.md",
+        "docs/VERSIONING.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "docs/",
+        "eng/"
+      ]
+    },
+    {
+      "id": "architecture",
+      "summary": "Границы кода и рефакторинг",
+      "docs": [
+        "docs/ARCHITECTURE.md",
+        "docs/CODING_GUIDELINES.md",
+        "docs/DEVELOPMENT.md",
+        "docs/TEST_EXECUTION.md"
+      ],
+      "budget_chars": 20000,
+      "source_hints_planned_or_current": [
+        "Assets/Penetration/Scripts/",
+        "Assets/Penetration/Editor/",
+        "Assets/Penetration/Tests/"
+      ]
+    }
+  ]
+}

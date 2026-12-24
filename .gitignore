@@ -1,0 +1,47 @@
+# Unity project caches and per-user state
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/Build/
+/Builds/
+/out/
+/TestResults/
+/.vs/
+/.idea/
+/.gradle/
+/.vscode/*.log
+*.csproj
+*.sln
+*.slnx
+*.user
+*.userprefs
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.unitypackage
+sysinfo.txt
+# local tooling/cache
+/.local/
+/.codex-cache/
+__pycache__/
+*.py[cod]
+/.venv/
+# Blender backup files and temporary renders
+*.blend[0-9]*
+/renders/
+/art-source/**/renders/
+# OS artifacts
+.DS_Store
+Thumbs.db
+# Credentials and local configuration; never commit license material
+.env
+.env.*
+!.env.example
+*.ulf
+*.alf
+*.lic

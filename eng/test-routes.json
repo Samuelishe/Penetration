@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "routes": [
+    {
+      "id": "docs",
+      "context_route": "docs",
+      "tier": "F",
+      "status": "READY",
+      "command": [
+        "python",
+        "eng/doc_check.py"
+      ],
+      "expected_evidence": "stdout, exit status; валидность ссылок, документов, маршрутов"
+    },
+    {
+      "id": "bootstrap-editmode",
+      "context_route": "bootstrap",
+      "tier": "A",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode"],
+      "expected_evidence": "EditMode.xml, Editor.log, код выхода и как минимум один пройденный тест стартовой сцены"
+    },
+    {
+      "id": "bootstrap-build",
+      "context_route": "bootstrap",
+      "tier": "M",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "Build"],
+      "expected_evidence": "Editor.log, код выхода, Windows x64 EXE, UnityPlayer.dll и Data. Для Player smoke передать полученный EXE скрипту eng/smoke.ps1."
+    },
+    {
+      "id": "physics-focused",
+      "context_route": "physics",
+      "tier": "F",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Модель контактов/сил, границы параметров; точные EditMode фильтры после появления tests",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "physics-playmode",
+      "context_route": "physics",
+      "tier": "A",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Реальная сцена полигона, проходимость и управление; PlayMode и Player smoke",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "combat-focused",
+      "context_route": "combat",
+      "tier": "F",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "HP, ammo limit, cooldown, repair, seeded RNG; EditMode",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "combat-smoke",
+      "context_route": "combat",
+      "tier": "A",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Стрельба по мишени, камеры/сведение, броня и модуль",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "visibility-ai",
+      "context_route": "ai",
+      "tier": "A",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Засвет/скрытие, физический водитель, recovery, отсутствие скрытых знаний",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "battle-smoke",
+      "context_route": "battle",
+      "tier": "M",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Обычный полный 5×5, захват, гибель/spectate/расчётный конец",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "progression-focused",
+      "context_route": "progression",
+      "tier": "F",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Совместимость/покупка/сохранение/неотрицательная экономика",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "asset-ui-smoke",
+      "context_route": "assets",
+      "tier": "A",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Реальная модель, пивоты, коллайдеры, анимация; UI smoke по своей области",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    },
+    {
+      "id": "performance-release",
+      "context_route": "release",
+      "tier": "M",
+      "status": "PLANNED",
+      "command": null,
+      "expected_evidence": "Профилирование 1440p, 5×5; чистая поставка Player, архив и запуск",
+      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+    }
+  ]
+}
