@@ -1119,6 +1119,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -1192,6 +1193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0440\u043F\u0443\u0441"
   protection: 34
   frontalProtection: 56
@@ -2485,8 +2487,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 86428745}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.00000071525574, y: 1.1, z: 1.1700006}
+  m_LocalRotation: {x: -0.40602574, y: 0.000000014901161, z: -0, w: 0.9138617}
+  m_LocalPosition: {x: 0.00000059604645, y: 1.2811315, z: 0.84505385}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2506,6 +2508,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 75
@@ -2530,7 +2533,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.72, y: 0.42, z: 1.03}
+  m_Size: {x: 0.95, y: 0.44, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &91726458
 GameObject:
@@ -4016,6 +4019,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u041C\u043E\u0442\u043E\u0440\u043D\u044B\u0439 \u043E\u0442\u0441\u0435\u043A"
   protection: 26
   frontalProtection: 31
@@ -4492,6 +4496,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 204876178}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &205991159 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 464189586}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &205991160 stripped
+SphereCollider:
+  m_CorrespondingSourceObject: {fileID: 6265899410306957686, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 464189586}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &205991161 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 464189586}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &209811734
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4777,6 +4796,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0440\u043F\u0443\u0441"
   protection: 34
   frontalProtection: 56
@@ -4962,6 +4982,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 49
@@ -5014,8 +5035,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 235451584}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.0000003501773, y: 1.1, z: 1.1700004}
+  m_LocalRotation: {x: -0.4060257, y: -0, z: -0.000000014901161, w: 0.9138617}
+  m_LocalPosition: {x: 0.000000007450581, y: 1.2811315, z: 0.84505403}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5035,6 +5056,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 75
@@ -5059,7 +5081,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.72, y: 0.42, z: 1.03}
+  m_Size: {x: 0.95, y: 0.44, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &238050023
 GameObject:
@@ -5747,6 +5769,21 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 303126699}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &311512728 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1462091894}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &311512729 stripped
+SphereCollider:
+  m_CorrespondingSourceObject: {fileID: 6265899410306957686, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1462091894}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &311512730 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1462091894}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &311693273
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7645,6 +7682,21 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7891152181715645510, guid: cb783e30d1818bb4d9613caca758ddeb, type: 3}
   m_PrefabInstance: {fileID: 390676219}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &390972602 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 751491373}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &390972603 stripped
+SphereCollider:
+  m_CorrespondingSourceObject: {fileID: 6265899410306957686, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 751491373}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &390972604 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 751491373}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &392224837
 GameObject:
   m_ObjectHideFlags: 0
@@ -8872,9 +8924,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685964269421207758, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 964827660}
+    - targetCorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1017664373}
     - targetCorrespondingSourceObject: {fileID: 5533176254007564814, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 84789687}
+    - targetCorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 609561833}
     - targetCorrespondingSourceObject: {fileID: 776456922644910011, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1194781892}
@@ -9706,9 +9764,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685964269421207758, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 478948027}
+    - targetCorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1573149695}
     - targetCorrespondingSourceObject: {fileID: 5533176254007564814, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1240779589}
+    - targetCorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 663021738}
     - targetCorrespondingSourceObject: {fileID: 776456922644910011, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2121665480}
@@ -11091,6 +11155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1736437053}
   visualRoot: {fileID: 1736437052}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0441\u0430\u044F \u043F\u043B\u0438\u0442\u0430"
   protection: 27
   frontalProtection: 0
@@ -12615,6 +12680,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 595112313}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &609561832
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 609561833}
+  - component: {fileID: 609561835}
+  - component: {fileID: 609561834}
+  m_Layer: 9
+  m_Name: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &609561833
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609561832}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 205991159}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &609561834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609561832}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 464189592}
+  visualRoot: {fileID: 205991159}
+  occludingProxy: {fileID: 205991160}
+  label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  protection: 42
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!64 &609561835
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609561832}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5825106007135543746, guid: 6c7115e6bd35ccb4381d5ef599d66838, type: 3}
 --- !u!1 &609798905
 GameObject:
   m_ObjectHideFlags: 0
@@ -13434,6 +13574,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189589}
+  occludingProxy: {fileID: 0}
   label: "\u041E\u0440\u0443\u0434\u0438\u0435"
   protection: 18
   frontalProtection: 0
@@ -13571,6 +13712,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8745241430910854842, guid: 7bb3dc08a2691f44e83e0412228e07dc, type: 3}
   m_PrefabInstance: {fileID: 659073004}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &663021737
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 663021738}
+  - component: {fileID: 663021740}
+  - component: {fileID: 663021739}
+  m_Layer: 9
+  m_Name: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &663021738
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663021737}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 760549770}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &663021739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663021737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 495652575}
+  visualRoot: {fileID: 760549770}
+  occludingProxy: {fileID: 760549771}
+  label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  protection: 42
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!64 &663021740
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663021737}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5825106007135543746, guid: 6c7115e6bd35ccb4381d5ef599d66838, type: 3}
 --- !u!1001 &669979857
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14078,6 +14294,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -15837,9 +16054,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685964269421207758, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1266950159}
+    - targetCorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 813632901}
     - targetCorrespondingSourceObject: {fileID: 5533176254007564814, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 203332524}
+    - targetCorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1320338646}
     - targetCorrespondingSourceObject: {fileID: 776456922644910011, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1957608954}
@@ -15906,6 +16129,21 @@ MonoBehaviour:
   turret: {fileID: 751491377}
   pitch: {fileID: 751491376}
   muzzle: {fileID: 751491374}
+--- !u!4 &760549770 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 495652569}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &760549771 stripped
+SphereCollider:
+  m_CorrespondingSourceObject: {fileID: 6265899410306957686, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 495652569}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &760549772 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 495652569}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &762723876
 GameObject:
   m_ObjectHideFlags: 0
@@ -16435,6 +16673,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091898}
+  occludingProxy: {fileID: 0}
   label: "\u041E\u0440\u0443\u0434\u0438\u0435"
   protection: 18
   frontalProtection: 0
@@ -16508,6 +16747,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0440\u043F\u0443\u0441"
   protection: 34
   frontalProtection: 56
@@ -17644,6 +17884,80 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8745241430910854842, guid: 7bb3dc08a2691f44e83e0412228e07dc, type: 3}
   m_PrefabInstance: {fileID: 811038531}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &813632900
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 813632901}
+  - component: {fileID: 813632903}
+  - component: {fileID: 813632902}
+  m_Layer: 9
+  m_Name: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &813632901
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 813632900}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.00000003970245, y: -0.4183495, z: -0.9082861, w: 0.00000001828663}
+  m_LocalPosition: {x: 0.00000019058166, y: 0.097797096, z: -0.095330715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 390972604}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &813632902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 813632900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 751491379}
+  visualRoot: {fileID: 390972604}
+  occludingProxy: {fileID: 1163387386}
+  label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  protection: 32
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!65 &813632903
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 813632900}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.205, y: 0.024, z: 0.014}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &813830589
 GameObject:
   m_ObjectHideFlags: 0
@@ -20973,6 +21287,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 49
@@ -20998,6 +21313,80 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.72, y: 0.4, z: 1.03}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1017664372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1017664373}
+  - component: {fileID: 1017664375}
+  - component: {fileID: 1017664374}
+  m_Layer: 9
+  m_Name: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1017664373
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1017664372}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000034434095, y: -0.41834956, z: -0.90828615, w: 0.000000013018279}
+  m_LocalPosition: {x: 0.00000035171848, y: 0.09779692, z: -0.095330715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 205991161}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1017664374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1017664372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 464189592}
+  visualRoot: {fileID: 205991161}
+  occludingProxy: {fileID: 86428748}
+  label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  protection: 32
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!65 &1017664375
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1017664372}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.205, y: 0.024, z: 0.014}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1018074531
 GameObject:
@@ -21385,6 +21774,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1021642888}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1021912552
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1021912553}
+  - component: {fileID: 1021912555}
+  - component: {fileID: 1021912554}
+  m_Layer: 9
+  m_Name: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1021912553
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021912552}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1154993594}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1021912554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021912552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 1099403432}
+  visualRoot: {fileID: 1154993594}
+  occludingProxy: {fileID: 1154993595}
+  label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  protection: 42
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!64 &1021912555
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1021912552}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5825106007135543746, guid: 6c7115e6bd35ccb4381d5ef599d66838, type: 3}
 --- !u!1 &1022802112
 GameObject:
   m_ObjectHideFlags: 0
@@ -21526,6 +21990,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0440\u043F\u0443\u0441"
   protection: 34
   frontalProtection: 56
@@ -21868,6 +22333,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491376}
+  occludingProxy: {fileID: 0}
   label: "\u041E\u0440\u0443\u0434\u0438\u0435"
   protection: 18
   frontalProtection: 0
@@ -22557,9 +23023,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685964269421207758, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 461023265}
+    - targetCorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1133351457}
     - targetCorrespondingSourceObject: {fileID: 5533176254007564814, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2104415875}
+    - targetCorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1021912553}
     - targetCorrespondingSourceObject: {fileID: 776456922644910011, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1498178781}
@@ -22821,6 +23293,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 49
@@ -22894,6 +23367,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491377}
+  occludingProxy: {fileID: 0}
   label: "\u0411\u0430\u0448\u043D\u044F"
   protection: 38
   frontalProtection: 72
@@ -23170,6 +23644,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 49
@@ -23195,6 +23670,80 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.72, y: 0.4, z: 1.03}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1133351456
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1133351457}
+  - component: {fileID: 1133351459}
+  - component: {fileID: 1133351458}
+  m_Layer: 9
+  m_Name: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1133351457
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133351456}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000050239166, y: -0.4183495, z: -0.9082861, w: 0.000000028823342}
+  m_LocalPosition: {x: 0.00000039269668, y: 0.097797215, z: -0.095330715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1154993596}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1133351458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133351456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 1099403432}
+  visualRoot: {fileID: 1154993596}
+  occludingProxy: {fileID: 235451587}
+  label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  protection: 32
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!65 &1133351459
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133351456}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.205, y: 0.024, z: 0.014}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1147826557
 GameObject:
@@ -23359,6 +23908,21 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 3033398842754346152, guid: 756a0a900b3666c49a0ab5989af5fe9c, type: 3}
   m_PrefabInstance: {fileID: 1152238489}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1154993594 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1099403426}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &1154993595 stripped
+SphereCollider:
+  m_CorrespondingSourceObject: {fileID: 6265899410306957686, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1099403426}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1154993596 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+  m_PrefabInstance: {fileID: 1099403426}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1155914017
 PrefabInstance:
@@ -23638,8 +24202,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1163387383}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.00000010228465, y: 1.1, z: 1.1700001}
+  m_LocalRotation: {x: -0.4060257, y: -0, z: -0, w: 0.9138617}
+  m_LocalPosition: {x: -0.00000007387698, y: 1.2811315, z: 0.84505415}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23659,6 +24223,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 75
@@ -23683,7 +24248,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.72, y: 0.42, z: 1.03}
+  m_Size: {x: 0.95, y: 0.44, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1167376836
 PrefabInstance:
@@ -23833,6 +24398,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3861595874887332592, guid: 2b806e066056d9f4d8b9da5fce7948ea, type: 3}
   m_PrefabInstance: {fileID: 1170441164}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1171044358
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1171044359}
+  - component: {fileID: 1171044361}
+  - component: {fileID: 1171044360}
+  m_Layer: 9
+  m_Name: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1171044359
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1171044358}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 311512728}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1171044360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1171044358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 1462091901}
+  visualRoot: {fileID: 311512728}
+  occludingProxy: {fileID: 311512729}
+  label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  protection: 42
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!64 &1171044361
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1171044358}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5825106007135543746, guid: 6c7115e6bd35ccb4381d5ef599d66838, type: 3}
 --- !u!1 &1185078657
 GameObject:
   m_ObjectHideFlags: 0
@@ -23970,6 +24610,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u041C\u043E\u0442\u043E\u0440\u043D\u044B\u0439 \u043E\u0442\u0441\u0435\u043A"
   protection: 26
   frontalProtection: 31
@@ -25500,6 +26141,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -25885,8 +26527,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1281728718}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.00000020861626, y: 1.1, z: 1.1699995}
+  m_LocalRotation: {x: -0.40602568, y: -0, z: 0.0000000074505797, w: 0.91386163}
+  m_LocalPosition: {x: -0.0000002682209, y: 1.2811315, z: 0.8450556}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25906,6 +26548,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 75
@@ -25930,7 +26573,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.72, y: 0.42, z: 1.03}
+  m_Size: {x: 0.95, y: 0.44, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1283922849
 PrefabInstance:
@@ -26406,6 +27049,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7891152181715645510, guid: cb783e30d1818bb4d9613caca758ddeb, type: 3}
   m_PrefabInstance: {fileID: 1312256045}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1320338645
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1320338646}
+  - component: {fileID: 1320338648}
+  - component: {fileID: 1320338647}
+  m_Layer: 9
+  m_Name: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1320338646
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320338645}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 390972602}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1320338647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320338645}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 751491379}
+  visualRoot: {fileID: 390972602}
+  occludingProxy: {fileID: 390972603}
+  label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u044E\u043A"
+  protection: 42
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!64 &1320338648
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1320338645}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: -5825106007135543746, guid: 6c7115e6bd35ccb4381d5ef599d66838, type: 3}
 --- !u!1001 &1324412060
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27888,6 +28606,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u041C\u043E\u0442\u043E\u0440\u043D\u044B\u0439 \u043E\u0442\u0441\u0435\u043A"
   protection: 26
   frontalProtection: 31
@@ -28183,6 +28902,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403430}
+  occludingProxy: {fileID: 0}
   label: "\u0411\u0430\u0448\u043D\u044F"
   protection: 38
   frontalProtection: 72
@@ -28256,6 +28976,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1568784183}
   visualRoot: {fileID: 1568784182}
+  occludingProxy: {fileID: 0}
   label: "\u0423\u0447\u0435\u0431\u043D\u0430\u044F \u043F\u043B\u0438\u0442\u0430"
   protection: 130
   frontalProtection: 0
@@ -29040,9 +29761,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6685964269421207758, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 651835383}
+    - targetCorrespondingSourceObject: {fileID: 6600127256494145377, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1795108366}
     - targetCorrespondingSourceObject: {fileID: 5533176254007564814, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 138460844}
+    - targetCorrespondingSourceObject: {fileID: 7409799219640082624, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1171044359}
     - targetCorrespondingSourceObject: {fileID: 776456922644910011, guid: dcad16509e2278a4a8da6e998f869779, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1475872086}
@@ -30296,6 +31023,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 49
@@ -30835,6 +31563,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652572}
+  occludingProxy: {fileID: 0}
   label: "\u041E\u0440\u0443\u0434\u0438\u0435"
   protection: 18
   frontalProtection: 0
@@ -31093,6 +31822,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652573}
+  occludingProxy: {fileID: 0}
   label: "\u0411\u0430\u0448\u043D\u044F"
   protection: 38
   frontalProtection: 72
@@ -31118,6 +31848,80 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 0.86, y: 0.47, z: 0.83}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1573149694
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1573149695}
+  - component: {fileID: 1573149697}
+  - component: {fileID: 1573149696}
+  m_Layer: 9
+  m_Name: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1573149695
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573149694}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000039702453, y: -0.4183495, z: -0.9082861, w: 0.000000018286633}
+  m_LocalPosition: {x: -0.00000051254887, y: 0.097797215, z: -0.095330715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 760549772}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1573149696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573149694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 495652575}
+  visualRoot: {fileID: 760549772}
+  occludingProxy: {fileID: 1281728721}
+  label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  protection: 32
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!65 &1573149697
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573149694}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.205, y: 0.024, z: 0.014}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1582772150
 GameObject:
@@ -32150,8 +32954,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1620990146}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.0999999, z: 1.1700001}
+  m_LocalRotation: {x: -0.4060257, y: -0, z: -0, w: 0.9138617}
+  m_LocalPosition: {x: 0, y: 1.2811315, z: 0.8450546}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32171,6 +32975,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u0412\u0435\u0440\u0445\u043D\u0438\u0439 \u043B\u043E\u0431"
   protection: 37
   frontalProtection: 75
@@ -32195,7 +33000,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.72, y: 0.42, z: 1.03}
+  m_Size: {x: 0.95, y: 0.44, z: 0.1}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1625909174
 PrefabInstance:
@@ -32592,6 +33397,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -32665,6 +33471,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091899}
+  occludingProxy: {fileID: 0}
   label: "\u0411\u0430\u0448\u043D\u044F"
   protection: 38
   frontalProtection: 72
@@ -33746,6 +34553,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 495652575}
   visualRoot: {fileID: 495652571}
+  occludingProxy: {fileID: 0}
   label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -34509,6 +35317,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403429}
+  occludingProxy: {fileID: 0}
   label: "\u041E\u0440\u0443\u0434\u0438\u0435"
   protection: 18
   frontalProtection: 0
@@ -34757,6 +35566,80 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8745241430910854842, guid: 7bb3dc08a2691f44e83e0412228e07dc, type: 3}
   m_PrefabInstance: {fileID: 1784983065}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1795108365
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1795108366}
+  - component: {fileID: 1795108368}
+  - component: {fileID: 1795108367}
+  m_Layer: 9
+  m_Name: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1795108366
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795108365}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.00000003970245, y: -0.4183495, z: -0.9082861, w: 0.00000001828663}
+  m_LocalPosition: {x: 0.00000011329992, y: 0.09779781, z: -0.095330715}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 311512730}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1795108367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795108365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d924e9e54d2d3e4494de4a4de0b51a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
+  owner: {fileID: 1462091901}
+  visualRoot: {fileID: 311512730}
+  occludingProxy: {fileID: 1620990149}
+  label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u0430\u044F \u0449\u0435\u043B\u044C \u043C\u0435\u0445\u0432\u043E\u0434\u0430"
+  protection: 32
+  frontalProtection: 0
+  rearProtection: 0
+  module: 0
+--- !u!65 &1795108368
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795108365}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.205, y: 0.024, z: 0.014}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1796411976
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35707,6 +36590,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -36399,6 +37283,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -37239,6 +38124,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1099403432}
   visualRoot: {fileID: 1099403428}
+  occludingProxy: {fileID: 0}
   label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -37312,6 +38198,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189588}
+  occludingProxy: {fileID: 0}
   label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -37875,6 +38762,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u041C\u043E\u0442\u043E\u0440\u043D\u044B\u0439 \u043E\u0442\u0441\u0435\u043A"
   protection: 26
   frontalProtection: 31
@@ -38366,6 +39254,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
   protection: 16
   frontalProtection: 0
@@ -38972,6 +39861,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 751491379}
   visualRoot: {fileID: 751491375}
+  occludingProxy: {fileID: 0}
   label: "\u041C\u043E\u0442\u043E\u0440\u043D\u044B\u0439 \u043E\u0442\u0441\u0435\u043A"
   protection: 26
   frontalProtection: 31
@@ -39576,6 +40466,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 464189592}
   visualRoot: {fileID: 464189590}
+  occludingProxy: {fileID: 0}
   label: "\u0411\u0430\u0448\u043D\u044F"
   protection: 38
   frontalProtection: 72
@@ -41534,6 +42425,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatHitZone
   owner: {fileID: 1462091901}
   visualRoot: {fileID: 1462091896}
+  occludingProxy: {fileID: 0}
   label: "\u041A\u043E\u0440\u043F\u0443\u0441"
   protection: 34
   frontalProtection: 56

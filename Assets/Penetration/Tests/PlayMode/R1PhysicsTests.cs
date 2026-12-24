@@ -348,13 +348,26 @@ namespace Penetration.Tests
         [TestCase(-1, 1)]
         public void PlayerCombinationsMoveOnExpectedSide(int direction, int turn)
         {
+            const float duration = 3f;
+            Reset("Flat");
+            Drive(direction > 0 ? Forward : Reverse, duration);
+            var straightSpeed = SpeedAlongHull();
+
             Reset("Flat");
             var start = vehicle.Body.position;
-            Drive(TrackCommand.FromPlayerInput(direction, turn), 3f);
+            Drive(TrackCommand.FromPlayerInput(direction, turn), duration);
             var delta = vehicle.Body.position - start;
-            Measure(FormattableString.Invariant($"player axes ({direction},{turn}): x={delta.x:F3}, z={delta.z:F3}"));
+            var turningSpeed = SpeedAlongHull();
+            Measure(FormattableString.Invariant(
+                $"player axes ({direction},{turn}): x={delta.x:F3} m, z={delta.z:F3} m, turning={turningSpeed:F3} m/s, straight={straightSpeed:F3} m/s, belts={vehicle.LeftTrack.BeltSpeed:F3}/{vehicle.RightTrack.BeltSpeed:F3} m/s"));
             Assert.That(delta.z * direction, Is.GreaterThan(.6f));
             Assert.That(delta.x * turn, Is.GreaterThan(.18f));
+            Assert.That(turningSpeed, Is.InRange(.4f * straightSpeed, .90f * straightSpeed));
+            Assert.That(direction * vehicle.LeftTrack.BeltSpeed, Is.GreaterThan(.15f));
+            Assert.That(direction * vehicle.RightTrack.BeltSpeed, Is.GreaterThan(.15f));
+
+            float SpeedAlongHull() =>
+                direction * Vector3.Dot(vehicle.Body.linearVelocity, vehicle.Body.rotation * Vector3.forward);
         }
 
         [TestCase("Low step 0.18 m", 0.76f, 0f)]

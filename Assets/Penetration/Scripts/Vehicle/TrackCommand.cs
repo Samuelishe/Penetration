@@ -25,8 +25,10 @@ namespace Penetration.Vehicle
 
         internal static TrackCommand FromPlayerInput(float throttle, float turn)
         {
+            // При полном газе внутренняя гусеница сохраняет треть команды внешней.
+            var steer = turn * Mathf.Lerp(1f, .5f, Mathf.Abs(throttle));
             // A/D задают сторону траектории, поэтому при движении кормой вперёд меняется знак рыскания.
-            return Mix(throttle, throttle < 0f ? -turn : turn);
+            return Mix(throttle, throttle < 0f ? -steer : steer);
         }
     }
 }

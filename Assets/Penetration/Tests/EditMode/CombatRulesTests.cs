@@ -51,6 +51,25 @@ namespace Penetration.Tests
         }
 
         [Test]
+        public void Sa18HighExplosiveUsesItsUpdatedDirectHitBalance()
+        {
+            var sa18 = UnityEditor.AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Penetration/Data/SA18.asset");
+            Assert.That(sa18, Is.Not.Null);
+            var solid = sa18.Slot(0);
+            var explosive = sa18.Slot(1);
+            Assert.That(solid.Damage, Is.EqualTo(70));
+            Assert.That(solid.Penetration, Is.EqualTo(68f));
+            Assert.That(explosive.Damage, Is.EqualTo(110));
+            Assert.That(explosive.Penetration, Is.EqualTo(35f));
+
+            var state = new VehicleDamageState(vehicle);
+            Assert.That(state.Apply(Shot(1, explosive), 36f, 1f, ModuleId.None).Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(state.Health, Is.EqualTo(vehicle.Health));
+            Assert.That(state.Apply(Shot(2, explosive), 35f, 1f, ModuleId.None).Damage, Is.EqualTo(110));
+            Assert.That(state.Health, Is.EqualTo(vehicle.Health - 110));
+        }
+
+        [Test]
         public void HealthClampsAndRepeatedShotOrDestructionIsConsumedOnce()
         {
             vehicle.Health = 105;
@@ -78,10 +97,16 @@ namespace Penetration.Tests
             second.Aim(.02f, 3f, 1f, 38f, 24f, true);
             var before = first.Spread;
             Assert.That(before, Is.InRange(weapon.MinimumSpread * 2, weapon.MaximumSpread));
-            Assert.That(first.TryFire(Vector3.forward, true, false, out var direction), Is.True);
-            Assert.That(second.TryFire(Vector3.forward, true, false, out var same), Is.True);
+            Assert.That(first.TryFire(TestSpread(first), true, false, out var direction), Is.True);
+            Assert.That(second.TryFire(TestSpread(second), true, false, out var same), Is.True);
             Assert.That(direction, Is.EqualTo(same));
-            Assert.That(Vector3.Angle(Vector3.forward, direction), Is.LessThanOrEqualTo(before + .005f));
+            var velocity = direction * weapon.Slot(0).Speed;
+            Assert.That(ProjectileTrajectory.TryGetPlaneTime(Vector3.zero, velocity, weapon.Slot(0).Drop,
+                Vector3.forward * 20f, Vector3.forward, out var time), Is.True);
+            var crossing = ProjectileTrajectory.Displacement(velocity, weapon.Slot(0).Drop, time);
+            var center = ProjectileTrajectory.Displacement(Vector3.forward * weapon.Slot(0).Speed,
+                weapon.Slot(0).Drop, 20f / weapon.Slot(0).Speed);
+            Assert.That(Vector3.Distance(crossing, center), Is.LessThanOrEqualTo(20f * Mathf.Tan(before * Mathf.Deg2Rad)));
             Assert.That(first.Spread, Is.GreaterThanOrEqualTo(before));
             first.Aim(4f, 0, 0, 0, 0, false);
             Assert.That(first.Spread, Is.EqualTo(weapon.MinimumSpread));
@@ -92,10 +117,10 @@ namespace Penetration.Tests
         {
             var state = new WeaponState(weapon, 42);
             Assert.That(state.Select(2), Is.False);
-            Assert.That(state.TryFire(Vector3.forward, false, false, out _), Is.False);
-            Assert.That(state.TryFire(Vector3.forward, true, false, out _), Is.True);
+            Assert.That(state.TryFire(TestSpread(state), false, false, out _), Is.False);
+            Assert.That(state.TryFire(TestSpread(state), true, false, out _), Is.True);
             Assert.That(state.Count(0), Is.EqualTo(1));
-            Assert.That(state.TryFire(Vector3.forward, true, false, out _), Is.False);
+            Assert.That(state.TryFire(TestSpread(state), true, false, out _), Is.False);
             Assert.That(state.Select(1), Is.True);
             Assert.That(state.Count(1), Is.EqualTo(2));
             Assert.That(state.Select(0), Is.True);
@@ -103,10 +128,10 @@ namespace Penetration.Tests
             state.Tick(0);
             Assert.That(state.Reload, Is.EqualTo(weapon.ReloadSeconds));
             state.Tick(weapon.ReloadSeconds);
-            Assert.That(state.TryFire(Vector3.forward, true, true, out _), Is.True);
+            Assert.That(state.TryFire(TestSpread(state), true, true, out _), Is.True);
             Assert.That(state.Reload, Is.EqualTo(weapon.ReloadSeconds * weapon.DamagedReloadFactor));
             state.Tick(10f);
-            Assert.That(state.TryFire(Vector3.forward, true, false, out _), Is.False);
+            Assert.That(state.TryFire(TestSpread(state), true, false, out _), Is.False);
             state.Reset();
             Assert.That(state.Count(0), Is.EqualTo(2));
             Assert.That(state.Reload, Is.Zero);
@@ -162,6 +187,9 @@ namespace Penetration.Tests
             Assert.That(gate.Update(false, false), Is.False);
             Assert.That(gate.Update(true, true), Is.True);
         }
+
+        private static ShotSpread TestSpread(WeaponState state) =>
+            new(Vector3.zero, Vector3.forward, Vector3.forward * 20f, Vector3.forward, state.SelectedAmmo, state.Spread);
 
         private static Shot Shot(int number, Ammunition ammo) => new(number, ammo, Vector3.zero, Vector3.forward);
     }

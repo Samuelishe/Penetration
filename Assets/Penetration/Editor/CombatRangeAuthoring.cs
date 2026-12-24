@@ -31,6 +31,11 @@ namespace Penetration.EditorTools
             var definition = LoadOrCreate<WeaponDefinition>(Root + "Data/SA18.asset");
             definition.Id = "puteaux.sa18";
             definition.Label = "SA18 · 37 мм";
+            definition.MinimumSpread = 1.30f;
+            definition.SettledCenterBias = 5f;
+            definition.CloseFocusChance = .84f;
+            definition.CloseFocusRadius = .04f;
+            definition.CloseFocusRange = 72f;
             definition.SetSlots(
                 new Ammunition
                 {
@@ -39,7 +44,8 @@ namespace Penetration.EditorTools
                 },
                 new Ammunition
                 {
-                    Id = "sa18.he", Label = "ОФ", Appearance = AmmunitionAppearance.HighExplosive, Capacity = 12, Damage = 90, Penetration = 25,
+                    Id = "sa18.he", Label = "ОФ", Appearance = AmmunitionAppearance.HighExplosive, Capacity = 12,
+                    Damage = 110, Penetration = 35,
                     Speed = 104, Drop = 7.5f, Lifetime = 2.3f
                 });
             var profile = LoadOrCreate<TankCombatProfile>(Root + "Data/RenaultFTCombat.asset");
@@ -83,6 +89,60 @@ namespace Penetration.EditorTools
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Cannot save R3 scene.");
             AssetDatabase.SaveAssets();
             Debug.Log("R3 range saved: one player, four Renault FT targets, two study plates and a service pad.");
+        }
+
+        [MenuItem("Penetration/Authoring/Fit R3 weak spots")]
+        public static void FitWeakSpots()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            foreach (var root in scene.GetRootGameObjects())
+            foreach (var actor in root.GetComponentsInChildren<CombatVehicle>())
+                if (actor.Mount != null)
+                    ConfigureWeakSpots(actor);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Cannot save R3 weak spots.");
+        }
+
+        private static void ConfigureWeakSpots(CombatVehicle actor)
+        {
+            var root = actor.transform;
+            var parts = root.GetComponentsInChildren<Transform>();
+            var visor = parts.Single(part => part.name == "Driver_Visor_Hinge");
+            var lid = parts.Single(part => part.name == "Cupola_Lid");
+            var front = root.Find("R3 Hit Zones/Верхний лоб").GetComponent<BoxCollider>();
+            var physicalCupola = root.Find("R2 physical outline/Cupola").GetComponent<Collider>();
+
+            // Наклон и края ВЛД между передними сечениями корпуса в конвейере Renault FT.
+            var plateNormal = new Vector3(0f, .31f, .28f).normalized;
+            front.transform.SetPositionAndRotation(
+                root.TransformPoint(new Vector3(0f, 1.27f, .835f) + plateNormal * .015f),
+                root.rotation * Quaternion.LookRotation(plateNormal));
+            front.size = new Vector3(.95f, .44f, .10f);
+
+            var slit = WeakSpotChild(visor, "Смотровая щель мехвода");
+            // Центр тёмной вставки Driver_Visor_Hinge из конвейера Renault FT.
+            slit.SetPositionAndRotation(root.TransformPoint(new Vector3(0f, 1.296f, .884f)),
+                root.rotation * Quaternion.LookRotation(new Vector3(0f, .65f, .76f)));
+            var slitShape = slit.GetComponent<BoxCollider>() ?? slit.gameObject.AddComponent<BoxCollider>();
+            slitShape.size = new Vector3(.205f, .024f, .014f);
+            slitShape.isTrigger = true;
+            var slitZone = slit.GetComponent<CombatHitZone>() ?? slit.gameObject.AddComponent<CombatHitZone>();
+            slitZone.Configure(actor, slit.name, 32f, ModuleId.None, visor, proxy: front);
+
+            var hatch = WeakSpotChild(lid, "Верхний люк");
+            var hatchShape = hatch.GetComponent<MeshCollider>() ?? hatch.gameObject.AddComponent<MeshCollider>();
+            hatchShape.sharedMesh = lid.GetComponent<MeshFilter>().sharedMesh;
+            hatchShape.convex = true;
+            hatchShape.isTrigger = true;
+            var hatchZone = hatch.GetComponent<CombatHitZone>() ?? hatch.gameObject.AddComponent<CombatHitZone>();
+            hatchZone.Configure(actor, hatch.name, 42f, ModuleId.None, lid, proxy: physicalCupola);
+        }
+
+        private static Transform WeakSpotChild(Transform surface, string name)
+        {
+            var node = surface.Find(name) ?? Child(surface, name, Vector3.zero);
+            node.gameObject.layer = LayerMask.NameToLayer("CombatHit");
+            return node;
         }
 
         private static void PlaceCourseSign(Transform courses, string text, float x)
@@ -148,6 +208,7 @@ namespace Penetration.EditorTools
             var gunWorldCenter = Vector3.Lerp(gun.position, muzzle.position, .65f);
             Zone(actor, gunZones, root, "Орудие", root.InverseTransformPoint(gunWorldCenter),
                 new Vector3(.25f, .21f, .31f), 18f, ModuleId.Gun);
+            ConfigureWeakSpots(actor);
             EditorUtility.SetDirty(mount);
             EditorUtility.SetDirty(actor);
             return actor;
@@ -165,7 +226,8 @@ namespace Penetration.EditorTools
             shape.isTrigger = true;
             shape.size = size;
             var surface = parent == actor.transform ? parent : parent.parent;
-            node.gameObject.AddComponent<CombatHitZone>().Configure(actor, label, armor, module, surface, frontalArmor, rearArmor);
+            node.gameObject.AddComponent<CombatHitZone>()
+                .Configure(actor, label, armor, module, surface, frontalArmor, rearArmor);
         }
 
         private static void Plate(Transform parent, TankCombatProfile profile, Vector3 position, float yaw, float armor,

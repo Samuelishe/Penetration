@@ -7,6 +7,10 @@ namespace Penetration.Vehicle
     [DefaultExecutionOrder(20), DisallowMultipleComponent]
     public sealed class ProvingGroundDriver : MonoBehaviour
     {
+        private const float MaximumAimDistance = 190f;
+        private const float RangeChangeConfirmation = .075f;
+        private const float RangeChangeRate = 7f;
+
         [SerializeField] private TrackedVehicle vehicle;
         [SerializeField] private OrbitCamera orbit;
         [SerializeField] private ProvingGroundEnvironment environment;
@@ -26,6 +30,7 @@ namespace Penetration.Vehicle
         private bool awaitNeutral;
         private bool discardDelta;
         private bool paused;
+        private float aimDistance, confirmedAimDistance, pendingAimDistance, pendingAimTime;
         private GUIStyle heading, text;
         private ProvingGroundGraphics graphics;
         private RenaultFTVisuals visuals;
@@ -35,8 +40,9 @@ namespace Penetration.Vehicle
         public ProvingGroundRange Range => combatRange;
         public CombatVehicle Combat => combatRange == null ? null : combatRange.Player;
         public CombatVehicle ObservedTarget { get; private set; }
-        public Vector3 ActualMarker { get; private set; }
-        public float MarkerTravel { get; private set; }
+        internal ShotSpread AimSpread { get; private set; }
+        public Vector3 ActualMarker => AimSpread.Center;
+        public float MarkerTravel => AimSpread.Travel;
         public bool CoverBetweenGunAndTarget { get; private set; }
         public bool Paused => paused;
         public bool DiagnosticsEnabled { get; private set; }
@@ -146,6 +152,7 @@ namespace Penetration.Vehicle
             if (environment != null)
                 environment.Restore();
             orbit.Recenter(startRotation.eulerAngles.y);
+            aimDistance = pendingAimDistance = 0f;
             ResetCount++;
             awaitNeutral = true;
             discardDelta = true;
@@ -207,28 +214,66 @@ namespace Penetration.Vehicle
         {
             var combat = Combat;
             if (combat == null || !HasControl || combat.IsDestroyed) return;
-            var cameraRay = orbit.Lens.ViewportPointToRay(new Vector3(.5f, .5f));
+            UpdateWeaponAim(orbit.Lens.ViewportPointToRay(new Vector3(.5f, .5f)), Time.deltaTime);
+        }
+
+        internal void UpdateWeaponAim(Ray cameraRay, float seconds)
+        {
+            var combat = Combat;
             var world = combatRange.World;
-            var aim = cameraRay.GetPoint(190f);
+            var measuredDistance = MaximumAimDistance;
             ObservedTarget = null;
-            if (world.Trace(cameraRay.origin, cameraRay.direction, 190f, combat, out var selected, out var zone))
+            if (world.Trace(cameraRay.origin, cameraRay.direction, MaximumAimDistance, combat, out var selected,
+                    out var zone))
             {
-                aim = selected.point;
-                ObservedTarget = zone == null ? null : zone.Owner;
+                measuredDistance = selected.distance;
+                ObservedTarget = zone?.Owner;
             }
 
-            combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), Time.deltaTime);
-            var muzzle = combat.Mount.Muzzle.position;
-            var range = Mathf.Clamp(Vector3.Distance(muzzle, aim), .15f, 190f);
-            var direction = combat.Mount.Direction;
-            var ammo = combat.Weapon.SelectedAmmo;
-            var blocked = world.Predict(combat, muzzle, direction, Mathf.Min(ammo.Lifetime, range / ammo.Speed),
-                out var marker, out var travel, out var zoneHit);
-            ActualMarker = marker;
-            MarkerTravel = travel;
+            UpdateAimDistance(Mathf.Max(.15f, measuredDistance), seconds);
+            var aim = cameraRay.GetPoint(aimDistance);
+            AimSpread = combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), seconds, cameraRay.direction);
+            var blocked = world.Predict(combat, AimSpread.Muzzle, AimSpread.Direction,
+                AimSpread.FlightTime, out _, out var travel, out var zoneHit);
             CoverBetweenGunAndTarget = world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
-                muzzle, direction) != null || blocked && zoneHit == null && travel < range - .45f;
+                AimSpread.Muzzle, AimSpread.Direction) != null || blocked && zoneHit == null && travel < MarkerTravel - .45f;
         }
+
+        private void UpdateAimDistance(float measured, float seconds)
+        {
+            if (aimDistance <= 0f)
+            {
+                aimDistance = confirmedAimDistance = measured;
+                return;
+            }
+
+            if (NearDistance(measured, confirmedAimDistance))
+            {
+                confirmedAimDistance = measured;
+                pendingAimDistance = 0f;
+            }
+            else if (pendingAimDistance == 0f || !NearDistance(measured, pendingAimDistance))
+            {
+                pendingAimDistance = measured;
+                pendingAimTime = 0f;
+            }
+            else
+            {
+                pendingAimTime += seconds;
+                if (pendingAimTime >= RangeChangeConfirmation)
+                {
+                    confirmedAimDistance = measured;
+                    pendingAimDistance = 0f;
+                }
+            }
+
+            // Ограничиваем относительную скорость изменения дистанции, сохраняя точность вблизи.
+            aimDistance = Mathf.Exp(Mathf.MoveTowards(Mathf.Log(aimDistance), Mathf.Log(confirmedAimDistance),
+                RangeChangeRate * seconds));
+        }
+
+        private static bool NearDistance(float measured, float reference) =>
+            Mathf.Abs(measured - reference) <= Mathf.Max(.75f, .15f * reference);
 
         private void OnGUI()
         {

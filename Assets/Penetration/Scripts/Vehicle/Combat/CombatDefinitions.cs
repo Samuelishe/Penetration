@@ -32,7 +32,11 @@ namespace Penetration.Combat
         MuzzleInCover
     }
 
-    public enum AmmunitionAppearance { Solid, HighExplosive }
+    public enum AmmunitionAppearance
+    {
+        Solid,
+        HighExplosive
+    }
 
     [Serializable]
     public struct Ammunition
@@ -65,13 +69,34 @@ namespace Penetration.Combat
 
         public static Vector3 Elevate(Vector3 muzzle, Vector3 target, Ammunition ammunition)
         {
+            return TryGetFlightTime(muzzle, target, ammunition, out var seconds)
+                ? target + Vector3.up * (.5f * ammunition.Drop * seconds * seconds)
+                : target;
+        }
+
+        internal static bool TryGetFlightTime(Vector3 muzzle, Vector3 target, Ammunition ammunition, out float seconds)
+        {
             var delta = target - muzzle;
             var speedSquared = ammunition.Speed * ammunition.Speed;
             var term = speedSquared - ammunition.Drop * delta.y;
             var discriminant = term * term - ammunition.Drop * ammunition.Drop * delta.sqrMagnitude;
-            if (discriminant < 0f || term <= 0f) return target;
-            var secondsSquared = 2f * delta.sqrMagnitude / (term + Mathf.Sqrt(discriminant));
-            return target + Vector3.up * (.5f * ammunition.Drop * secondsSquared);
+            seconds = discriminant >= 0f && term > 0f
+                ? Mathf.Sqrt(2f * delta.sqrMagnitude / (term + Mathf.Sqrt(discriminant)))
+                : 0f;
+            return seconds > 0f;
+        }
+
+        internal static bool TryGetPlaneTime(Vector3 origin, Vector3 velocity, float drop, Vector3 point,
+            Vector3 normal, out float seconds)
+        {
+            var distance = Vector3.Dot(point - origin, normal);
+            var speed = Vector3.Dot(velocity, normal);
+            var acceleration = -drop * normal.y;
+            var discriminant = speed * speed + 2f * acceleration * distance;
+            seconds = distance > 0f && speed > 0f && discriminant >= 0f
+                ? 2f * distance / (speed + Mathf.Sqrt(discriminant))
+                : 0f;
+            return seconds > 0f;
         }
     }
 

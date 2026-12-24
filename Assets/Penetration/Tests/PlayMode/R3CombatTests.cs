@@ -70,6 +70,7 @@ namespace Penetration.Tests
                 Assert.That(target.Damage.Health, Is.EqualTo(280 - (shot + 1) * 70));
                 Assert.That(world.ImpactCount(target), Is.EqualTo(shot + 1));
             }
+
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Destroyed));
             Assert.That(target.IsDestroyed, Is.True);
             Assert.That(target.CanFire, Is.False);
@@ -236,7 +237,8 @@ namespace Penetration.Tests
             Assert.That(world.ImpactCount(player), Is.EqualTo(2));
 
             var turret = player.Mount.Turret;
-            var mark = System.Array.Find(turret.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "Impact decal");
+            var mark = System.Array.Find(turret.GetComponentsInChildren<MeshFilter>(),
+                mesh => mesh.name == "Impact decal");
             Assert.That(mark, Is.Not.Null);
             Assert.That(mark.transform.parent.TryGetComponent<MeshRenderer>(out _), Is.True);
             var local = mark.transform.localPosition;
@@ -272,6 +274,72 @@ namespace Penetration.Tests
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Ricochet));
             Assert.That(world.ImpactCount(target), Is.EqualTo(ImpactDecals.VehicleLimit));
             Assert.That(target.Damage.Health, Is.EqualTo(280));
+        }
+
+        [Test]
+        public void AimDistanceIgnoresBriefSilhouetteAndProtrusionChanges()
+        {
+            driver.Vehicle.Body.interpolation = RigidbodyInterpolation.None;
+            player.transform.SetPositionAndRotation(new Vector3(110f, 50f, 100f), Quaternion.identity);
+            var origin = new Vector3(110f, 51.74f, 100f);
+            var onTarget = new Ray(origin, Vector3.forward);
+            var offTarget = new Ray(origin, new Vector3(.12f, 0f, 1f).normalized);
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var protrusion = GameObject.CreatePrimitive(PrimitiveType.Cube);
+
+            try
+            {
+                plate.transform.position = origin + Vector3.forward * 24f;
+                plate.transform.localScale = new Vector3(2f, 2f, .1f);
+                protrusion.transform.position = origin + Vector3.forward * 7f;
+                protrusion.transform.localScale = new Vector3(.5f, .9f, .12f);
+                protrusion.SetActive(false);
+                Physics.SyncTransforms();
+
+                for (var index = 0; index < 18; index++) driver.UpdateWeaponAim(onTarget, .02f);
+                var settledTravel = driver.MarkerTravel;
+                var settledMarker = driver.ActualMarker;
+                var settledElevation = player.Mount.Elevation;
+                Assert.That(settledTravel, Is.InRange(20f, 24f));
+                Assert.That(driver.CoverBetweenGunAndTarget, Is.False);
+
+                protrusion.SetActive(true);
+                Physics.SyncTransforms();
+                for (var index = 0; index < 2; index++) driver.UpdateWeaponAim(onTarget, .02f);
+                Assert.That(driver.CoverBetweenGunAndTarget, Is.True);
+                Assert.That(driver.MarkerTravel, Is.EqualTo(settledTravel).Within(.02f));
+                Assert.That(Vector3.Distance(driver.ActualMarker, settledMarker), Is.LessThan(.02f));
+                Assert.That(player.Mount.Elevation, Is.EqualTo(settledElevation).Within(.04f));
+
+                protrusion.SetActive(false);
+                Physics.SyncTransforms();
+                for (var index = 0; index < 4; index++)
+                {
+                    driver.UpdateWeaponAim(offTarget, .02f);
+                    driver.UpdateWeaponAim(onTarget, .02f);
+                }
+
+                Assert.That(driver.MarkerTravel, Is.EqualTo(settledTravel).Within(.08f));
+
+                for (var index = 0; index < 25; index++)
+                {
+                    var previousTravel = driver.MarkerTravel;
+                    driver.UpdateWeaponAim(offTarget, .02f);
+                    Assert.That(driver.MarkerTravel, Is.LessThan(previousTravel * 1.17f));
+                }
+
+                Assert.That(driver.MarkerTravel, Is.GreaterThan(150f));
+
+                driver.UpdateWeaponAim(onTarget, .02f);
+                Assert.That(driver.MarkerTravel, Is.GreaterThan(140f));
+                for (var index = 0; index < 25; index++) driver.UpdateWeaponAim(onTarget, .02f);
+                Assert.That(driver.MarkerTravel, Is.EqualTo(settledTravel).Within(.1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(plate);
+                Object.DestroyImmediate(protrusion);
+            }
         }
 
         [TestCase(4f)]
@@ -328,27 +396,32 @@ namespace Penetration.Tests
         public void SettledSa18HitsAndMissesABroadsideTargetAtRange()
         {
             var distant = range.Targets[1];
+            // Изолированная линия огня над рельефом полигона.
+            distant.transform.SetPositionAndRotation(new Vector3(0f, 50f, 90f), Quaternion.Euler(0f, 90f, 0f));
+            Physics.SyncTransforms();
             var aim = distant.transform.position + Vector3.up * .98f;
-            SettleAim(aim);
-            var muzzle = player.Mount.Muzzle.position;
-            var direction = player.Mount.Direction;
+            var muzzle = aim + new Vector3(0f, .45f, -100f);
             var weapon = player.Profile.MainWeapon;
             var fullSpread = new WeaponState(weapon, 13);
+            var direction = (ProjectileTrajectory.Elevate(muzzle, aim, fullSpread.SelectedAmmo) - muzzle).normalized;
             var hits = 0;
-            const int sample = 96;
+            const int sample = 256;
             for (var shot = 0; shot < sample; shot++)
             {
                 fullSpread.Reset();
-                Assert.That(fullSpread.TryFire(direction, true, false, out var scattered), Is.True);
+                var spread = new ShotSpread(muzzle, direction, aim, Vector3.forward, fullSpread.SelectedAmmo,
+                    fullSpread.Spread);
+                Assert.That(fullSpread.TryFire(spread, true, false, out var scattered), Is.True);
                 world.Launch(player, fullSpread.SelectedAmmo, muzzle, scattered);
                 for (var step = 0; step < 120 && world.ActiveShells > 0; step++) world.Step(.02f);
                 if (player.LastImpact.Victim == distant) hits++;
                 distant.ResetCombat();
                 world.ResetShots();
             }
+
             TestContext.WriteLine(System.FormattableString.Invariant(
                 $"SA18: {hits}/{sample} hits at {Vector3.Distance(muzzle, aim):F1} m; settled angle {weapon.MinimumSpread:F2} degrees"));
-            Assert.That(hits, Is.InRange(35, 95));
+            Assert.That(hits, Is.InRange(128, 235));
         }
 
         [Test]
@@ -367,10 +440,12 @@ namespace Penetration.Tests
             Assert.That(lower.ProtectionAt(front), Is.EqualTo(49f));
             Assert.That(ImpactAt(1001, lower, front, -front), Is.EqualTo(HitOutcome.Penetration));
             Assert.That(ImpactAt(1002, upper, front, -front), Is.EqualTo(HitOutcome.Blocked));
-            Assert.That(ImpactAt(1003, turret, turret.transform.forward, -turret.transform.forward), Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(ImpactAt(1003, turret, turret.transform.forward, -turret.transform.forward),
+                Is.EqualTo(HitOutcome.Blocked));
             Assert.That(ImpactAt(1004, lower, front, -.58f * front + .8146f * side), Is.EqualTo(HitOutcome.Blocked));
             Assert.That(ImpactAt(1005, lower, front, -.12f * front + .9928f * side), Is.EqualTo(HitOutcome.Ricochet));
-            Assert.That(ImpactAt(1006, turret, turret.transform.right, -turret.transform.right), Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(ImpactAt(1006, turret, turret.transform.right, -turret.transform.right),
+                Is.EqualTo(HitOutcome.Penetration));
             Assert.That(ImpactAt(1007, rear, -front, front), Is.EqualTo(HitOutcome.Penetration));
             Assert.That(target.Damage.Health, Is.EqualTo(70));
 
@@ -378,10 +453,186 @@ namespace Penetration.Tests
                 target.Receive(new Shot(id, ammo, zone.transform.position, direction.normalized), zone, normal).Outcome;
         }
 
+        [TestCase(.004f)]
+        [TestCase(.02f)]
+        public void RenaultWeakSpotsPenetrateWithoutWeakeningAdjacentArmor(float physicsStep)
+        {
+            var zones = target.GetComponentsInChildren<CombatHitZone>();
+            var slit = System.Array.Find(zones, zone => zone.Label == "Смотровая щель мехвода");
+            var hatch = System.Array.Find(zones, zone => zone.Label == "Верхний люк");
+            Assert.That(slit, Is.Not.Null);
+            Assert.That(hatch, Is.Not.Null);
+            var front = target.transform.forward;
+
+            Shoot(slit.transform.position + target.transform.right * .15f);
+            Assert.That(player.LastZone, Is.EqualTo("Верхний лоб"));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+
+            Shoot(slit.transform.position);
+            Assert.That(player.LastZone, Is.EqualTo(slit.Label));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+
+            var initialPosition = hatch.GetComponent<Collider>().bounds.center;
+            target.Control(new WeaponCommand(target.transform.position + target.transform.right * 20f), .8f);
+            Physics.SyncTransforms();
+            var hatchCenter = hatch.GetComponent<Collider>().bounds.center;
+            Assert.That(Vector3.Distance(hatchCenter, initialPosition), Is.GreaterThan(.02f));
+            Shoot(hatchCenter);
+            Assert.That(player.LastZone, Is.EqualTo(hatch.Label));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(target.Damage.Health, Is.EqualTo(140));
+
+            void Shoot(Vector3 point)
+            {
+                world.Launch(player, player.Weapon.SelectedAmmo, point + front * 2f, -front);
+                for (var index = 0; index < 32 && world.ActiveShells > 0; index++) world.Step(physicsStep);
+                Assert.That(world.ActiveShells, Is.Zero);
+            }
+        }
+
+        [TestCase(0, 8f)]
+        [TestCase(1, 75f)]
+        public void OpticsShotUsesTheDisplayedBallisticDiskBeforeBloom(int slot, float distance)
+        {
+            var ammo = player.Profile.MainWeapon.Slot(slot);
+            player.Weapon.Select(slot);
+            player.Advance(6f);
+            var aim = player.Mount.Muzzle.position + new Vector3(.37f, -.28f, distance);
+            SettleAim(aim);
+            var viewNormal = new Vector3(-.08f, -.12f, 1).normalized;
+            var spread = player.Control(new WeaponCommand(aim, true), .02f, viewNormal);
+            Assert.That(player.Shots, Is.EqualTo(1));
+            Assert.That(spread.Normal, Is.EqualTo(viewNormal));
+            Assert.That(spread.Radius / spread.Travel, Is.EqualTo(Mathf.Tan(
+                player.Profile.MainWeapon.MinimumSpread * Mathf.Deg2Rad)).Within(.001f));
+            Assert.That(player.Weapon.Spread, Is.GreaterThan(player.Profile.MainWeapon.MinimumSpread));
+            var velocity = player.LastShotDirection * ammo.Speed;
+            Assert.That(ProjectileTrajectory.TryGetPlaneTime(player.LastShotPosition, velocity, ammo.Drop,
+                spread.Center, spread.Normal, out var time), Is.True);
+            var crossing = player.LastShotPosition + ProjectileTrajectory.Displacement(velocity, ammo.Drop, time);
+            Assert.That(Vector3.Distance(crossing, spread.Center), Is.LessThanOrEqualTo(spread.Radius));
+            Assert.That(Mathf.Abs(Vector3.Dot(crossing - spread.Center, viewNormal)), Is.LessThan(.001f));
+        }
+
+        [TestCase("Смотровая щель мехвода", "Driver_Visor_Hinge")]
+        [TestCase("Верхний люк", "Cupola_Lid")]
+        public void SettledShotsHitTheVisibleWeakSpotAt22Metres(string zoneLabel, string surfaceName)
+        {
+            const int samples = 256;
+            var parts = target.GetComponentsInChildren<MeshFilter>();
+            var surface = System.Array.Find(parts, part => part.name == surfaceName);
+            Assert.That(surface, Is.Not.Null);
+            var aim = surface.transform.TransformPoint(surface.sharedMesh.bounds.center);
+            if (surfaceName == "Driver_Visor_Hinge")
+            {
+                var materials = surface.GetComponent<MeshRenderer>().sharedMaterials;
+                var recess = System.Array.FindIndex(materials, material => material.name == "Recesses");
+                Assert.That(recess, Is.GreaterThanOrEqualTo(0));
+                var mesh = surface.sharedMesh;
+                var vertices = mesh.vertices;
+                var indices = mesh.GetTriangles(recess);
+                Assert.That(indices.Length, Is.GreaterThan(0));
+                var visibleSlit = new Bounds(vertices[indices[0]], Vector3.zero);
+                foreach (var index in indices) visibleSlit.Encapsulate(vertices[index]);
+                aim = surface.transform.TransformPoint(visibleSlit.center);
+            }
+
+            var front = target.transform.forward;
+            var tankPosition = aim + front * 23.1f;
+            tankPosition.y = target.transform.position.y;
+            driver.Vehicle.Body.interpolation = RigidbodyInterpolation.None;
+            player.transform.SetPositionAndRotation(tankPosition, Quaternion.LookRotation(-front));
+            Physics.SyncTransforms();
+            var eye = tankPosition + Vector3.up * 2.44f - front * .38f;
+            var ray = new Ray(eye, (aim - eye).normalized);
+            for (var index = 0; index < 240; index++) driver.UpdateWeaponAim(ray, .02f);
+            var spread = driver.AimSpread;
+            Assert.That(spread.Travel, Is.EqualTo(22f).Within(.3f));
+            var ammo = player.Weapon.SelectedAmmo;
+            var state = new WeaponState(player.Profile.MainWeapon, 1831);
+            TestContext.WriteLine(
+                $"Visible aim offset: {target.transform.InverseTransformVector(spread.Center - aim):F4}");
+            TestContext.WriteLine($"Bore range: {spread.Travel:F2} m, elevation: {player.Mount.Elevation:F2} degrees");
+            Fire(spread.LaunchDirection(Vector2.zero, ammo));
+            Assert.That(player.LastZone, Is.EqualTo(zoneLabel));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            var penetrations = 0;
+            var outcomes = new System.Collections.Generic.Dictionary<string, int>();
+            for (var index = 0; index < samples; index++)
+            {
+                state.Reset();
+                Assert.That(state.TryFire(spread, true, false, out var direction), Is.True);
+                Fire(direction);
+                if (player.LastZone == zoneLabel && player.LastImpact.Outcome == HitOutcome.Penetration)
+                    penetrations++;
+                if (player.LastZone == "Корпус" && player.LastImpact.Outcome == HitOutcome.Penetration)
+                {
+                    var mark = target.transform.InverseTransformPoint(world.RecentImpactPosition(target));
+                    TestContext.WriteLine($"Hull impact mark: {mark:F3}");
+                }
+
+                var key = $"{player.LastZone} [{player.LastImpact.Outcome}]";
+                outcomes.TryGetValue(key, out var total);
+                outcomes[key] = total + 1;
+            }
+
+            TestContext.WriteLine($"{zoneLabel} at {spread.Travel:F2} m: {penetrations}/{samples} AP penetrations");
+            foreach (var outcome in outcomes) TestContext.WriteLine($"{outcome.Key}: {outcome.Value}");
+            Assert.That(penetrations, Is.InRange((int)(.75f * samples), samples - 1));
+
+            void Fire(Vector3 direction)
+            {
+                target.ResetCombat();
+                world.ResetShots();
+                world.Launch(player, ammo, spread.Muzzle, direction);
+                for (var step = 0; step < 120 && world.ActiveShells > 0; step++) world.Step(.02f);
+                Assert.That(world.ResolvedShots, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void FrontalShotsOutsideTheDriverSlitDoNotPenetrateTheUpperPlate()
+        {
+            var front = target.transform.forward;
+            var origin = target.transform.TransformPoint(new Vector3(0f, 1.57f, 23f));
+            var surfaces = new ImpactSurfaces();
+            var penetrations = 0;
+            var samples = 0;
+            foreach (var side in new[] { -1f, 1f })
+                for (var x = .17f; x <= .43f; x += .02f)
+                for (var height = 1.19f; height <= 1.39f; height += .02f)
+                {
+                    var aim = target.transform.TransformPoint(new Vector3(side * x, height, .92f));
+                    var direction = (aim - origin).normalized;
+                    if (!world.Trace(origin, direction, 24f, player, out var contact, out var zone) ||
+                        zone == null || zone.Owner != target ||
+                        !surfaces.Fit(zone, contact, direction, out var surface))
+                        continue;
+                    var point = target.transform.InverseTransformPoint(surface.Point);
+                    if (Mathf.Abs(point.x) < .15f || point.y < 1.20f || point.y > 1.40f ||
+                        Vector3.Dot(surface.Normal, front) < .55f)
+                        continue;
+
+                    samples++;
+                    target.ResetCombat();
+                    var impact = target.Receive(new Shot(samples, player.Weapon.SelectedAmmo, origin, direction), zone,
+                        contact.normal);
+                    if (impact.Outcome != HitOutcome.Penetration) continue;
+                    if (++penetrations <= 14)
+                        TestContext.WriteLine(
+                            $"{zone.Label}: {surface.Visual.name} {point:F3} proxy normal {target.transform.InverseTransformDirection(contact.normal):F3}");
+                }
+
+            TestContext.WriteLine($"Frontal penetrations outside the visor slit: {penetrations}/{samples}");
+            Assert.That(samples, Is.GreaterThan(100));
+            Assert.That(penetrations, Is.Zero);
+        }
+
         private void FireLocal(CombatVehicle receiver, Vector3 origin, Vector3 direction, Ammunition ammo)
         {
             var shooter = receiver == player ? target : player;
-            world.Launch(shooter, ammo, receiver.transform.TransformPoint(origin), receiver.transform.TransformDirection(direction));
+            world.Launch(shooter, ammo, receiver.transform.TransformPoint(origin),
+                receiver.transform.TransformDirection(direction));
             world.Step(.022f);
         }
 

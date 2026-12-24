@@ -10,6 +10,7 @@ namespace Penetration.Combat
         [SerializeField] private TankCombatProfile profile;
         [SerializeField] private GunMount mount;
         [SerializeField] private string label = "Renault FT";
+        private readonly Dictionary<Collider, Collider> weakSpotsByProxy = new();
         private Rigidbody body;
         private Renderer[] renders;
         private MaterialPropertyBlock burn;
@@ -43,12 +44,22 @@ namespace Penetration.Combat
             if (profile == null || !profile.IsValid())
                 throw new InvalidOperationException($"Invalid combat profile on {name}");
             body = GetComponent<Rigidbody>();
+            foreach (var zone in GetComponentsInChildren<CombatHitZone>())
+                if (zone.OccludingProxy != null)
+                    weakSpotsByProxy.Add(zone.OccludingProxy, zone.GetComponent<Collider>());
             renders = GetComponentsInChildren<Renderer>();
             burn = new MaterialPropertyBlock();
             burn.SetColor("_BaseColor", new Color(.20f, .19f, .17f, 1));
             Damage = new VehicleDamageState(profile);
             Damage.Destroyed += Burn;
             Weapon = new WeaponState(profile.MainWeapon);
+        }
+
+        internal bool HitsWeakSpotThroughProxy(Collider proxy, Ray ray, float proxyDistance)
+        {
+            // Широкие оболочки R3 могут быть впереди точного коллайдера детали.
+            return weakSpotsByProxy.TryGetValue(proxy, out var weakSpot) &&
+                weakSpot.Raycast(ray, out _, proxyDistance + .95f);
         }
 
         public void Attach(CombatWorld world) => World = world;
@@ -94,9 +105,11 @@ namespace Penetration.Combat
             return engine * track;
         }
 
-        public void Control(WeaponCommand command, float seconds)
+        public void Control(WeaponCommand command, float seconds) => Control(command, seconds, Vector3.zero);
+
+        internal ShotSpread Control(WeaponCommand command, float seconds, Vector3 viewNormal)
         {
-            if (IsDestroyed || seconds <= 0f) return;
+            if (IsDestroyed || seconds <= 0f) return default;
             var turn = Damage.Condition(ModuleId.Traverse) switch
             {
                 ModuleCondition.Disabled => 0f,
@@ -110,22 +123,25 @@ namespace Penetration.Combat
             Weapon.Aim(seconds, body == null ? 0f : body.linearVelocity.magnitude,
                 body == null ? 0f : body.angularVelocity.magnitude, mount.YawRate, mount.PitchRate, damaged);
 
-            if (!command.Fire || World == null || !CanFire || !Weapon.Loaded) return;
             var direction = mount.Direction;
             var muzzle = mount.Muzzle.position;
+            var ammunition = Weapon.SelectedAmmo;
+            // Используем один снимок разброса до отдачи для выстрела и HUD.
+            var spread = new ShotSpread(muzzle, direction, command.AimPoint, viewNormal, ammunition, Weapon.Spread);
+            if (!command.Fire || World == null || !CanFire || !Weapon.Loaded) return spread;
             if (World.FindMuzzleObstruction(this, mount.ElevatingPart.position, muzzle, direction) is { } obstruction)
             {
                 Report(new Impact(obstruction), null);
-                return;
+                return spread;
             }
 
-            var ammunition = Weapon.SelectedAmmo;
-            if (!Weapon.TryFire(direction, true, damaged, out var shotDirection)) return;
+            if (!Weapon.TryFire(spread, true, damaged, out var shotDirection)) return spread;
             Shots++;
             LastShotPosition = muzzle;
             LastShotDirection = shotDirection;
             World.Launch(this, ammunition, muzzle, shotDirection);
             mount.Kick();
+            return spread;
         }
 
         private void Burn()

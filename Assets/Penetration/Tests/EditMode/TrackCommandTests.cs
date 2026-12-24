@@ -32,15 +32,15 @@ namespace Penetration.Tests
         [TestCase(-1f, 0f, -1f, -1f)]
         [TestCase(0f, -1f, -1f, 1f)]
         [TestCase(0f, 1f, 1f, -1f)]
-        [TestCase(1f, -1f, 0f, 1f)]
-        [TestCase(1f, 1f, 1f, 0f)]
-        [TestCase(-1f, -1f, 0f, -1f)]
-        [TestCase(-1f, 1f, -1f, 0f)]
+        [TestCase(1f, -1f, 1f / 3f, 1f)]
+        [TestCase(1f, 1f, 1f, 1f / 3f)]
+        [TestCase(-1f, -1f, -1f / 3f, -1f)]
+        [TestCase(-1f, 1f, -1f, -1f / 3f)]
         public void PlayerTurningFollowsTravelDirection(float throttle, float turn, float left, float right)
         {
             var command = TrackCommand.FromPlayerInput(throttle, turn);
-            Assert.That(command.Left, Is.EqualTo(left));
-            Assert.That(command.Right, Is.EqualTo(right));
+            Assert.That(command.Left, Is.EqualTo(left).Within(0.0001f));
+            Assert.That(command.Right, Is.EqualTo(right).Within(0.0001f));
         }
     }
 }

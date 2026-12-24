@@ -7,6 +7,7 @@ namespace Penetration.Combat
     {
         [SerializeField] private CombatVehicle owner;
         [SerializeField] private Transform visualRoot;
+        [SerializeField] private Collider occludingProxy;
         [SerializeField] private string label;
         [SerializeField, Min(.1f)] private float protection;
         [SerializeField, Min(0f)] private float frontalProtection, rearProtection;
@@ -14,6 +15,7 @@ namespace Penetration.Combat
         public CombatVehicle Owner => owner;
         public string Label => label;
         public ModuleId Module => module;
+        internal Collider OccludingProxy => occludingProxy;
         internal Transform VisualRoot => visualRoot != null ? visualRoot : owner.transform;
 
         internal float ProtectionAt(Vector3 worldNormal)
@@ -25,10 +27,11 @@ namespace Penetration.Combat
         }
 
         public void Configure(CombatVehicle vehicle, string zoneLabel, float armor, ModuleId affectedModule,
-            Transform surface = null, float frontalArmor = 0f, float rearArmor = 0f)
+            Transform surface = null, float frontalArmor = 0f, float rearArmor = 0f, Collider proxy = null)
         {
             owner = vehicle;
             visualRoot = surface;
+            occludingProxy = proxy;
             label = zoneLabel;
             protection = armor;
             frontalProtection = frontalArmor;

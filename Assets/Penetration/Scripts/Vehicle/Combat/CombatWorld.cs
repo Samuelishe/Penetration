@@ -118,6 +118,11 @@ namespace Penetration.Combat
                 }
 
                 if (self != null && collider.transform.IsChildOf(self.transform)) continue;
+                var owner = hitZone?.Owner;
+                if (owner == null && collider.attachedRigidbody != null)
+                    owner = collider.attachedRigidbody.GetComponent<CombatVehicle>();
+                if (owner != null && owner.HitsWeakSpotThroughProxy(collider, new Ray(origin, forward), hit.distance))
+                    continue;
                 best = hit.distance;
                 closest = hit;
                 zone = hitZone;

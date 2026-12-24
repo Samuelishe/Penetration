@@ -49,19 +49,24 @@ namespace Penetration.Combat
             Spread = Mathf.Max(target, Mathf.MoveTowards(Spread, target, definition.Recovery * Mathf.Max(0f, seconds)));
         }
 
-        public bool TryFire(Vector3 forward, bool permitted, bool damaged, out Vector3 direction)
+        internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction)
         {
-            direction = forward;
-            if (!permitted || !Loaded || forward.sqrMagnitude < .5f)
+            direction = spread.Direction;
+            if (!permitted || !Loaded || spread.Radius <= 0f)
                 return false;
-            var basis = Quaternion.LookRotation(forward);
             var stability = 1f - Mathf.InverseLerp(settledSpread, definition.MaximumSpread, Spread);
             var exponent = 1f + definition.SettledCenterBias * stability;
+            var close = 1f - Mathf.InverseLerp(definition.CloseFocusRange / 3f, definition.CloseFocusRange, spread.Travel);
+            var closeFocus = definition.CloseFocusChance * close * stability * stability * stability;
             var sample = (float)random.NextDouble();
-            // При большом разбросе площадь диска равномерна. На полном сведении чаще выбирается центр.
-            var radius = Mathf.Sqrt(1f - Mathf.Pow(1f - sample, 1f / exponent)) * Mathf.Tan(Spread * Mathf.Deg2Rad);
+            var inCore = sample < closeFocus;
+            var percentile = inCore ? sample / closeFocus : (sample - closeFocus) / (1f - closeFocus);
+            // На полном сведении вблизи часть выстрелов ложится плотнее вокруг центра.
+            var radius = Mathf.Sqrt(1f - Mathf.Pow(1f - percentile, 1f / exponent));
+            if (inCore) radius *= definition.CloseFocusRadius;
             var theta = (float)random.NextDouble() * 2f * Mathf.PI;
-            direction = (basis * new Vector3(radius * Mathf.Cos(theta), radius * Mathf.Sin(theta), 1f)).normalized;
+            var offset = .999f * radius * new Vector2(Mathf.Cos(theta), Mathf.Sin(theta));
+            direction = spread.LaunchDirection(offset, SelectedAmmo);
             counts[Selected]--;
             ReloadDuration = Reload = definition.ReloadSeconds * (damaged ? definition.DamagedReloadFactor : 1f);
             Spread = Mathf.Min(definition.MaximumSpread, Spread + definition.ShotBloom);

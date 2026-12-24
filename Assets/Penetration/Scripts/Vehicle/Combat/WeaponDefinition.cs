@@ -13,6 +13,9 @@ namespace Penetration.Combat
         public float ReloadSeconds = 1.85f;
         public float MinimumSpread = .20f, MaximumSpread = 2.4f, Recovery = 1.35f, ShotBloom = 1.45f;
         [Min(0f)] public float SettledCenterBias = 1.25f;
+        [Range(0f, .95f)] public float CloseFocusChance;
+        [Range(.01f, 1f)] public float CloseFocusRadius = .09f;
+        [Min(1f)] public float CloseFocusRange = 36f;
         public float MoveSpread = .26f, HullTurnSpread = .50f, TraverseSpread = .017f, PitchSpread = .020f;
         public float DamagedSpread = .55f, DamagedReloadFactor = 1.30f;
         [SerializeField] private Ammunition[] slots = Array.Empty<Ammunition>();
@@ -33,6 +36,9 @@ namespace Penetration.Combat
                 !CombatNumbers.Positive(ReloadSeconds) || !CombatNumbers.Positive(MinimumSpread) ||
                 !CombatNumbers.Positive(MaximumSpread) || MaximumSpread < MinimumSpread || MaximumSpread >= 45f ||
                 !CombatNumbers.Nonnegative(SettledCenterBias) || SettledCenterBias > 8f ||
+                !CombatNumbers.Nonnegative(CloseFocusChance) || CloseFocusChance > .95f ||
+                !CombatNumbers.Positive(CloseFocusRadius) || CloseFocusRadius > 1f ||
+                !CombatNumbers.Positive(CloseFocusRange) ||
                 !CombatNumbers.Positive(Recovery) || !CombatNumbers.Nonnegative(ShotBloom) ||
                 !CombatNumbers.Nonnegative(MoveSpread) || !CombatNumbers.Nonnegative(HullTurnSpread) ||
                 !CombatNumbers.Nonnegative(TraverseSpread) || !CombatNumbers.Nonnegative(PitchSpread) ||

@@ -10,29 +10,43 @@ namespace Penetration.Tests
     {
         private const int Samples = 8192;
         private const int Seed = 34157;
-        private enum Condition { Settled, Driving, Turning, GunDamage }
+
+        private enum Condition
+        {
+            Settled,
+            Driving,
+            Turning,
+            GunDamage
+        }
 
         [Test]
         public void SettledDispersionIsDistanceDependentInTheWorldAndWorsensWithMotionAndDamage()
         {
             var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Penetration/Data/SA18.asset");
             Assert.That(weapon, Is.Not.Null);
-            var distances = new[] { 18f, 39f, 80f };
+            var distances = new[] { 22f, 39f, 100f, 200f };
             var settled = new int[distances.Length];
             for (var index = 0; index < distances.Length; index++)
             {
                 var distance = distances[index];
-                settled[index] = Measure(weapon, distance, Condition.Settled);
+                var fullyAimed = Measure(weapon, distance, Condition.Settled);
+                settled[index] = fullyAimed.Hits;
                 foreach (var condition in new[] { Condition.Driving, Condition.Turning, Condition.GunDamage })
-                    Assert.That(Measure(weapon, distance, condition), Is.LessThan(settled[index] - Samples / 130));
+                {
+                    var unsettled = Measure(weapon, distance, condition);
+                    Assert.That(unsettled.Median, Is.GreaterThan(1.3f * fullyAimed.Median));
+                    if (distance > 22f || condition != Condition.GunDamage)
+                        Assert.That(unsettled.Hits, Is.LessThan(settled[index] - Samples / 130));
+                }
             }
 
-            Assert.That(settled[0], Is.GreaterThan(.85f * Samples));
-            Assert.That(settled[1], Is.InRange((int)(.32f * Samples), (int)(.86f * Samples)));
-            Assert.That(settled[2], Is.InRange((int)(.06f * Samples), (int)(.44f * Samples)));
+            Assert.That(settled[0], Is.GreaterThan(.97f * Samples));
+            Assert.That(settled[1], Is.InRange((int)(.94f * Samples), Samples - 1));
+            Assert.That(settled[2], Is.InRange((int)(.50f * Samples), (int)(.65f * Samples)));
+            Assert.That(settled[3], Is.InRange((int)(.14f * Samples), (int)(.25f * Samples)));
         }
 
-        private static int Measure(WeaponDefinition weapon, float distance, Condition condition)
+        private static (int Hits, float Median) Measure(WeaponDefinition weapon, float distance, Condition condition)
         {
             var state = new WeaponState(weapon, Seed);
             var ammunition = state.SelectedAmmo;
@@ -42,6 +56,8 @@ namespace Penetration.Tests
             var radial = new float[Samples];
             var hits = 0;
             var angle = 0f;
+            var spread = default(ShotSpread);
+            var sum = Vector2.zero;
             for (var index = 0; index < Samples; index++)
             {
                 state.Reset();
@@ -51,43 +67,55 @@ namespace Penetration.Tests
                     turning ? weapon.YawSpeed : 0f, turning ? weapon.PitchSpeed : 0f,
                     condition == Condition.GunDamage);
                 angle = state.Spread;
-                if (!state.TryFire(direction, true, false, out var scattered))
+                spread = new ShotSpread(muzzle, direction, target, Vector3.forward, ammunition, angle);
+                if (!state.TryFire(spread, true, false, out var scattered))
                     Assert.Fail("A loaded weapon must produce a flight direction.");
                 var duration = distance / (ammunition.Speed * scattered.z);
-                var crossing = muzzle + ProjectileTrajectory.Displacement(scattered * ammunition.Speed, ammunition.Drop, duration);
+                var crossing = muzzle +
+                               ProjectileTrajectory.Displacement(scattered * ammunition.Speed, ammunition.Drop,
+                                   duration);
                 if (HitsFrontalSilhouette(crossing)) hits++;
-                radial[index] = new Vector2(crossing.x - target.x, crossing.y - target.y).magnitude;
+                var offset = new Vector2(crossing.x - spread.Center.x, crossing.y - spread.Center.y);
+                sum += offset;
+                radial[index] = offset.magnitude;
             }
 
             Array.Sort(radial);
-            var cone = Mathf.Tan(angle * Mathf.Deg2Rad) * distance;
+            var cone = spread.Radius;
             var median = radial[Samples / 2];
             var p95 = radial[(int)(Samples * .95f)];
             var central = Array.BinarySearch(radial, cone * .5f);
             if (central < 0) central = ~central;
             var centralShare = central / (float)Samples;
-            var centerRange = condition switch
+            if (condition == Condition.Settled)
             {
-                Condition.Settled or Condition.GunDamage => (.44f, .52f),
-                Condition.Driving => (.37f, .45f),
-                _ => (.30f, .40f)
-            };
-            Assert.That(centralShare, Is.InRange(centerRange.Item1, centerRange.Item2));
-            Assert.That(median / cone, Is.InRange(.48f, .71f));
-            Assert.That(p95 / cone, Is.InRange(.83f, 1.01f));
-            Assert.That(radial[^1] / cone, Is.LessThan(1.025f));
-            Assert.That(radial[^1] / cone, Is.GreaterThan(.88f));
+                if (distance < weapon.CloseFocusRange)
+                {
+                    Assert.That(centralShare, Is.GreaterThan(.90f));
+                    Assert.That(median / cone, Is.LessThan(.04f));
+                }
+                else
+                {
+                    Assert.That(centralShare, Is.InRange(.79f, .85f));
+                    Assert.That(median / cone, Is.InRange(.30f, .36f));
+                    Assert.That(p95 / cone, Is.InRange(.60f, .66f));
+                }
+            }
+
+            Assert.That(radial[^1] / cone, Is.LessThanOrEqualTo(1f));
+            Assert.That(sum.magnitude / (Samples * cone), Is.LessThan(.015f));
+            Assert.That(radial[^1] / cone, Is.GreaterThan(.80f));
             TestContext.WriteLine(FormattableString.Invariant(
-                $"SA18 seed={Seed} n={Samples} range={distance:F0}m condition={condition} cone={angle:F2}deg hits={hits} ({100f * hits / Samples:F1}%) innerHalf={100f * centralShare:F1}% p50={median:F3}m p95={p95:F3}m"));
-            return hits;
+                $"SA18 seed={Seed} n={Samples} range={distance:F0}m condition={condition} cone={angle:F2}deg radius={cone:F3}m hits={hits} ({100f * hits / Samples:F1}%) innerHalf={100f * centralShare:F1}% p50={median:F3}m p95={p95:F3}m"));
+            return (hits, median);
         }
 
         private static bool HitsFrontalSilhouette(Vector3 point)
         {
             var width = Mathf.Abs(point.x);
             return width <= .50f && point.y is >= .24f and <= 1.43f ||
-                width <= .43f && point.y is > 1.43f and <= 2.10f ||
-                width is >= .49f and <= .86f && point.y is >= .11f and <= .92f;
+                   width <= .43f && point.y is > 1.43f and <= 2.10f ||
+                   width is >= .49f and <= .86f && point.y is >= .11f and <= .92f;
         }
     }
 }

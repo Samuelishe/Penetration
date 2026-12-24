@@ -147,24 +147,6 @@ namespace Penetration.Vehicle
             var shade = new Color(.07f, .09f, .08f, .94f);
             var light = new Color(1f, .98f, .89f);
             var gold = new Color(1f, .76f, .29f);
-            if (driver.Orbit.IsScoped)
-            {
-                var span = Mathf.Min(size.x, size.y) * .32f;
-                paint.strokeColor = shade;
-                paint.lineWidth = 3f;
-                Circle(paint, center, span);
-                paint.strokeColor = new Color(.78f, .75f, .63f, .85f);
-                paint.lineWidth = 1f;
-                Circle(paint, center, span);
-                for (var index = 1; index <= 6; index++)
-                {
-                    var offset = span * index / 7;
-                    var tick = index % 2 == 0 ? 8 : 4;
-                    Stroke(paint, center + new Vector2(-offset, -tick), center + new Vector2(-offset, tick));
-                    Stroke(paint, center + new Vector2(offset, -tick), center + new Vector2(offset, tick));
-                }
-            }
-
             paint.strokeColor = shade;
             paint.lineWidth = 5f;
             Cross(paint, center);
@@ -186,19 +168,16 @@ namespace Penetration.Vehicle
             paint.strokeColor = gold;
             paint.lineWidth = 1.8f;
             Diamond(paint, point);
-            if (!onScreen || driver.MarkerTravel <= 0f) return;
-            var radius = driver.MarkerTravel * Mathf.Tan(driver.Combat.Weapon.Spread * Mathf.Deg2Rad);
-            var basis = Quaternion.LookRotation(driver.Combat.Mount.Direction);
-            var across = basis * Vector3.right * radius;
-            var up = basis * Vector3.up * radius;
-            var depth = Vector3.Dot(camera.transform.forward, driver.ActualMarker - camera.transform.position);
-            if (depth <= radius + camera.nearClipPlane) return;
+            var spread = driver.AimSpread;
+            if (!onScreen || spread.Radius <= 0f) return;
+            var depth = Vector3.Dot(camera.transform.forward, spread.Center - camera.transform.position);
+            if (depth <= spread.Radius + camera.nearClipPlane) return;
             paint.strokeColor = shade;
             paint.lineWidth = 3.2f;
-            SpreadOutline(paint, camera, size, driver.ActualMarker, across, up);
+            SpreadOutline(paint, camera, size, spread);
             paint.strokeColor = gold;
             paint.lineWidth = 1.4f;
-            SpreadOutline(paint, camera, size, driver.ActualMarker, across, up);
+            SpreadOutline(paint, camera, size, spread);
         }
 
         private static void Cross(Painter2D paint, Vector2 center)
@@ -220,31 +199,20 @@ namespace Penetration.Vehicle
             paint.Stroke();
         }
 
-        private static void SpreadOutline(Painter2D paint, Camera camera, Vector2 size, Vector3 center,
-            Vector3 across, Vector3 up)
+        private static void SpreadOutline(Painter2D paint, Camera camera, Vector2 size, ShotSpread spread)
         {
+            const int segments = 64;
+            // Стороны полигона описаны вокруг диска, поэтому граница HUD включает весь разброс.
+            var scale = 1f / Mathf.Cos(Mathf.PI / segments);
             paint.BeginPath();
-            for (var index = 0; index < 32; index++)
+            for (var index = 0; index < segments; index++)
             {
-                var angle = index * (2f * Mathf.PI / 32);
-                var edge = camera.WorldToViewportPoint(center + across * Mathf.Cos(angle) + up * Mathf.Sin(angle));
+                var angle = index * (2f * Mathf.PI / segments);
+                var offset = scale * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var edge = camera.WorldToViewportPoint(spread.Point(offset));
                 var point = new Vector2(size.x * edge.x, size.y * (1f - edge.y));
                 if (index == 0) paint.MoveTo(point);
                 else paint.LineTo(point);
-            }
-            paint.ClosePath();
-            paint.Stroke();
-        }
-
-        private static void Circle(Painter2D paint, Vector2 center, float radius)
-        {
-            paint.BeginPath();
-            for (var index = 0; index < 40; index++)
-            {
-                var angle = index * Mathf.PI * 2f / 40f;
-                var position = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-                if (index == 0) paint.MoveTo(position);
-                else paint.LineTo(position);
             }
             paint.ClosePath();
             paint.Stroke();
