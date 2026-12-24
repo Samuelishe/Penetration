@@ -24,6 +24,7 @@ MonoBehaviour:
   - 1.34
   rayLength: 0.88
   travel: 0.44
+  edgeProbeRadius: 0.16
   spring: 30000
   damper: 4200
   forwardSpeed: 3.2

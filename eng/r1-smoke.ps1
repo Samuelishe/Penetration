@@ -1,11 +1,12 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Player)
+param([Parameter(Mandatory)][string]$Player, [switch]$R2)
 
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path -LiteralPath $Player).Path
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$out = New-Item -ItemType Directory -Path (Join-Path $root "out/R1Player/$(Get-Date -Format yyyyMMdd-HHmmss-fff)-$PID")
+$series = if ($R2) { 'R2Player' } else { 'R1Player' }
+$out = New-Item -ItemType Directory -Path (Join-Path $root "out/$series/$(Get-Date -Format yyyyMMdd-HHmmss-fff)-$PID")
 $log = Join-Path $out.FullName 'Player.log'
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -181,11 +182,16 @@ $arguments = @(
     '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
     '-logFile', ('"{0}"' -f $log), '-penetration-vehicle-smoke', ('"{0}"' -f $out.FullName)
 )
+if ($R2) {
+    $arguments[3] = '2560'
+    $arguments[5] = '1440'
+    $arguments += '-penetration-r2-smoke'
+}
 $process = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Normal -PassThru
 $held = [System.Collections.Generic.HashSet[byte]]::new()
 $window = [IntPtr]::Zero
 try {
-    Write-Host "R1 Player и свидетельства: $($out.FullName)"
+    Write-Host "$series и свидетельства: $($out.FullName)"
     Wait-File (Join-Path $out.FullName 'native-ready') 50
     $process.Refresh()
     $window = $process.MainWindowHandle
@@ -214,8 +220,33 @@ try {
     Start-Sleep -Milliseconds 270
     Send-Tap 0x52
     Start-Sleep -Milliseconds 460
+    if ($R2) {
+        foreach ($chord in @(@(0x57, 0x41), @(0x57, 0x44), @(0x53, 0x41), @(0x53, 0x44))) {
+            Send-Key $chord[0] $true
+            Send-Key $chord[1] $true
+            Start-Sleep -Milliseconds 960
+            Send-Key $chord[1] $false
+            Send-Key $chord[0] $false
+            Send-Tap 0x52
+            Start-Sleep -Milliseconds 360
+        }
+        Send-Mouse 1 345 -220
+        Start-Sleep -Milliseconds 1150
+        Send-Mouse 1 -245 262
+        Start-Sleep -Milliseconds 790
+        Send-Tap 0x43
+        Send-Tap 0x43
+        Send-Tap 0x43
+        Send-Tap 0x1B
+        Start-Sleep -Milliseconds 420
+        Set-Content -LiteralPath (Join-Path $out.FullName 'native-pause') -Value 'Opened pause menu'
+        Start-Sleep -Milliseconds 720
+        Send-Tap 0x1B
+        Send-Tap 0x52
+        Start-Sleep -Milliseconds 480
+    }
     Set-Content -LiteralPath (Join-Path $out.FullName 'native-done') -Value 'Native Windows input complete'
-    if (-not $process.WaitForExit(115000)) { throw "Таймаут физического прогона. $log" }
+    if (-not $process.WaitForExit(180000)) { throw "Таймаут физического прогона. $log" }
     $measurements = Join-Path $out.FullName 'measurements.txt'
     if (Test-Path -LiteralPath $measurements) { Get-Content -LiteralPath $measurements }
     if ($process.ExitCode -ne 0) { throw "R1 Player завершился с кодом $($process.ExitCode). $log" }

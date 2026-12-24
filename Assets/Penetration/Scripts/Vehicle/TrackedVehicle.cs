@@ -48,6 +48,8 @@ namespace Penetration.Vehicle
         }
 
         private PhysicsScene physicsScene;
+        private readonly RaycastHit[] edgeHits = new RaycastHit[12];
+        private int debrisLayerMask;
         private Support[] supports = Array.Empty<Support>();
         private TrackCommand command;
 
@@ -63,6 +65,8 @@ namespace Penetration.Vehicle
         {
             Body = GetComponent<Rigidbody>();
             physicsScene = gameObject.scene.GetPhysicsScene();
+            var debrisLayer = LayerMask.NameToLayer(BreakableObstacle.DebrisLayerName);
+            debrisLayerMask = debrisLayer < 0 ? 0 : 1 << debrisLayer;
             if (profile != null)
                 ApplyProfile();
         }
@@ -127,7 +131,8 @@ namespace Penetration.Vehicle
             for (var station = 0; station < profile.StationCount; station++)
             {
                 var origin = Body.position + rotation * profile.GetMount(station, right);
-                var support = SampleSupport(origin, up, massShare);
+                var outerStation = station == 0 || station == profile.StationCount - 1;
+                var support = SampleSupport(origin, up, massShare, outerStation);
                 supports[first + station] = support;
                 if (support.Grounded)
                     contacts++;
@@ -160,9 +165,10 @@ namespace Penetration.Vehicle
                     : massShare * (CorrAcceleration(-vForward, 14f, dt) - Vector3.Dot(tangentGravity, longitudinal));
                 if (drive)
                     fx -= sample.NormalLoad * profile.RollingResistance * Mathf.Clamp(vForward / 0.25f, -1f, 1f);
-                var fy = massShare * (CorrAcceleration(-vSide, lateralResponse, dt) - Vector3.Dot(tangentGravity, lateral));
+                var fy = massShare * (CorrAcceleration(-vSide, lateralResponse, dt) -
+                                      Vector3.Dot(tangentGravity, lateral));
                 var limits = new Vector2(profile.LongitudinalGrip, profile.LateralGrip)
-                    * (sample.NormalLoad * sample.SurfaceGrip);
+                             * (sample.NormalLoad * sample.SurfaceGrip);
                 var utilization = new Vector2(fx / limits.x, fy / limits.y).magnitude;
                 var limitScale = 1f / Mathf.Max(1f, utilization);
                 var force = sample.Normal * sample.NormalLoad + (longitudinal * fx + lateral * fy) * limitScale;
@@ -177,20 +183,40 @@ namespace Penetration.Vehicle
                 traction += fx * limitScale;
                 speed += vForward;
             }
+
             return new TrackState(request, speed / contacts, beltSpeed, traction, contacts);
         }
 
-        private Support SampleSupport(Vector3 origin, Vector3 up, float massShare)
+        private Support SampleSupport(Vector3 origin, Vector3 up, float massShare, bool outerStation)
         {
             var sample = new Support { Origin = origin, Point = origin - up * profile.RayLength };
-            if (!physicsScene.Raycast(origin, -up, out var hit, profile.RayLength, groundLayers,
-                    QueryTriggerInteraction.Ignore) || hit.rigidbody == Body)
+            var contactMask = groundLayers.value & ~debrisLayerMask;
+            var found = physicsScene.Raycast(origin, -up, out var hit, profile.RayLength, contactMask,
+                QueryTriggerInteraction.Ignore) && IsSupportingSurface(hit, up);
+            var distance = found ? hit.distance : profile.RayLength;
+            if (outerStation && profile.EdgeProbeRadius > 0f)
+            {
+                // Объёмная выборка захватывает кромку до того, как она окажется прямо под осью опоры.
+                var count = physicsScene.SphereCast(origin + up * profile.EdgeProbeRadius, profile.EdgeProbeRadius,
+                    -up, edgeHits, profile.RayLength, contactMask, QueryTriggerInteraction.Ignore);
+                for (var index = 0; index < count; index++)
+                {
+                    var edge = edgeHits[index];
+                    if (!IsSupportingSurface(edge, up))
+                        continue;
+                    var height = Vector3.Dot(origin - edge.point, up);
+                    if (height < -profile.Travel || height >= distance - 0.018f)
+                        continue;
+                    found = true;
+                    hit = edge;
+                    distance = height;
+                }
+            }
+
+            if (!found)
                 return sample;
 
             var alignment = Vector3.Dot(hit.normal, up);
-            if (alignment < 0.42f)
-                return sample;
-
             var relative = Body.GetPointVelocity(hit.point);
             var contactedBody = hit.rigidbody;
             if (contactedBody != null)
@@ -202,12 +228,13 @@ namespace Penetration.Vehicle
                     massShare = Mathf.Min(massShare, contactedBody.mass);
                 }
             }
-            var compression = Mathf.Clamp(profile.RayLength - hit.distance, 0f, profile.Travel);
+
+            var compression = Mathf.Clamp(profile.RayLength - distance, 0f, profile.Travel);
             var compressionSpeed = -Vector3.Dot(relative, hit.normal) / alignment;
             // Ограничиваем пиковую нагрузку отдельной опоры при ударе о кромку.
             var maxLoad = massShare * Physics.gravity.magnitude * 4f;
             var normalLoad = Mathf.Clamp((profile.Spring * compression + profile.Damper * compressionSpeed)
-                * alignment, 0f, maxLoad);
+                                         * alignment, 0f, maxLoad);
             if (normalLoad < 0.01f)
                 return sample;
 
@@ -221,6 +248,9 @@ namespace Penetration.Vehicle
             return sample;
         }
 
+        private bool IsSupportingSurface(RaycastHit hit, Vector3 up) =>
+            hit.rigidbody != Body && Vector3.Dot(hit.normal, up) >= 0.42f;
+
         private static float CorrAcceleration(float slip, float response, float dt) =>
             slip * Mathf.Min(response, 1f / dt);
 
@@ -230,11 +260,14 @@ namespace Penetration.Vehicle
                 return;
 
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(Body != null ? Body.worldCenterOfMass : transform.TransformPoint(profile.CenterOfMass), 0.09f);
+            Gizmos.DrawWireSphere(
+                Body != null ? Body.worldCenterOfMass : transform.TransformPoint(profile.CenterOfMass), 0.09f);
             for (var index = 0; index < profile.StationCount * 2; index++)
             {
                 var sample = index < supports.Length ? supports[index] : default;
-                var origin = transform.TransformPoint(profile.GetMount(index % profile.StationCount, index >= profile.StationCount));
+                var origin =
+                    transform.TransformPoint(profile.GetMount(index % profile.StationCount,
+                        index >= profile.StationCount));
                 Gizmos.color = sample.Grounded ? Color.green : Color.red;
                 Gizmos.DrawLine(origin, sample.Grounded ? sample.Point : origin - transform.up * profile.RayLength);
                 if (sample.Grounded)

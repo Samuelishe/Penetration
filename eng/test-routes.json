@@ -90,6 +90,15 @@
       "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
     },
     {
+      "id": "r2-player",
+      "context_route": "assets",
+      "tier": "M",
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/r1-smoke.ps1", "-Player", "<EXE>", "-R2"],
+      "expected_evidence": "Нативные клавиши и мышь в Windows Player, режимы экрана, ходовая, окраски, кадры и замер 1440p",
+      "activation": "Windows с интерактивным рабочим столом и собранным Player."
+    },
+    {
       "id": "asset-ui-smoke",
       "context_route": "assets",
       "tier": "A",

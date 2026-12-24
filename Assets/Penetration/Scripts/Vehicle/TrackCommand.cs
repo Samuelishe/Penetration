@@ -22,5 +22,11 @@ namespace Penetration.Vehicle
             var scale = Mathf.Max(1f, Mathf.Max(Mathf.Abs(left), Mathf.Abs(right)));
             return new TrackCommand(left / scale, right / scale, brake);
         }
+
+        internal static TrackCommand FromPlayerInput(float throttle, float turn)
+        {
+            // A/D задают сторону траектории, поэтому при движении кормой вперёд меняется знак рыскания.
+            return Mix(throttle, throttle < 0f ? -turn : turn);
+        }
     }
 }

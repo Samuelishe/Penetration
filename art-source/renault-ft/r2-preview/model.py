@@ -27,11 +27,14 @@ def hull(model, root, palette):
                 (-0.83, 0.477, 0.45, 1.37), (-0.42, 0.493, 0.45, 1.41),
                 (0.68, 0.493, 0.45, 1.41), (0.99, 0.445, 0.46, 1.13),
                 (1.46, 0.375, 0.49, 0.93), (1.67, 0.337, 0.62, 0.75)]
-    sections = [[(-width * 0.90, y, bottom), (width * 0.90, y, bottom),
-                 (width, y, bottom + 0.13), (width, y, top - 0.05),
-                 (width - 0.05, y, top), (-width + 0.05, y, top),
-                 (-width, y, top - 0.05), (-width, y, bottom + 0.13)]
-                for y, width, bottom, top in stations]
+    sections = []
+    for y, width, bottom, top in stations:
+        lower_bevel = min(0.13, (top - bottom) * 0.37)
+        upper_bevel = min(0.05, (top - bottom) * 0.24)
+        sections.append([(-width * 0.90, y, bottom), (width * 0.90, y, bottom),
+                         (width, y, bottom + lower_bevel), (width, y, top - upper_bevel),
+                         (width - 0.05, y, top), (-width + 0.05, y, top),
+                         (-width, y, top - upper_bevel), (-width, y, bottom + lower_bevel)])
     form.loft(sections, armor)
     hull_object = model.add("Hull", root, origin=(0, 0, 0.70), geometry=form, bevel=0.009)
 
@@ -80,6 +83,11 @@ def hull(model, root, palette):
         fittings.pin((x - 0.057, -1.795, 0.65), (x + 0.057, -1.795, 0.65), 0.020, edge)
         fittings.box((x, 1.61, 0.73), (0.12, 0.11, 0.054), edge)
         fittings.pin((x - 0.056, 1.68, 0.729), (x + 0.056, 1.68, 0.729), 0.017, edge)
+        for y, z in ((0.09, 1.01), (-0.35, 1.01)):
+            fittings.tube([(side * 0.492, y - 0.064, z), (side * 0.524, y - 0.046, z - 0.053),
+                           (side * 0.524, y + 0.046, z - 0.053), (side * 0.492, y + 0.064, z)],
+                          0.010, edge)
+    fittings.beam((-0.29, 1.678, 0.671), (0.29, 1.678, 0.671), 0.043, 0.043, panel, Y)
     model.add("Hull_Fittings", hull_object, origin=(0, 0, 0.70), geometry=fittings)
 
     axis = Vector((0, 0.65, -0.76)).normalized()
@@ -207,7 +215,12 @@ def track_links(model, root, palette):
     for x in (-0.109, 0.109):
         track.box((x, -0.006, -0.041), (0.055, step * 0.83, 0.042), palette["track"])
         track.box((x, step * 0.44, -0.044), (0.052, step * 0.47, 0.043), palette["rim"])
-    track.pin((-0.154, step * 0.470, -0.028), (0.154, step * 0.470, -0.028), 0.021, palette["gun"], 10)
+    track.pin((-0.141, step * 0.470, -0.028), (0.141, step * 0.470, -0.028), 0.017, palette["gun"], 10)
+    for sign in (-1, 1):
+        track.turn((sign * 0.137, step * 0.428, -0.023), sign * X,
+                   [(0, 0.027), (0.029, 0.027), (0.029, 0.014), (0, 0.014), (0, 0.027)],
+                   palette["rim"], 10, cap=False)
+        track.box((sign * 0.081, step * -0.22, -0.043), (0.042, step * 0.26, 0.024), palette["gun"])
     track.box((0, 0.005, -0.043), (0.038, 0.084, 0.034), palette["track"])
     shared_link = track.mesh("Shared_Track_Shoe", (0, 0, 0))
     for side, label in ((-1, "L"), (1, "R")):
@@ -222,27 +235,67 @@ def suspension(model, root, palette):
         along_axle = side * X
         assembly = model.add(f"Suspension_{label}", root, (x, 0, 0.50))
         armor = Geometry()
-        shield = [(-1.72, 0.465), (-1.49, 0.225), (-1.13, 0.187), (1.14, 0.187),
-                  (1.63, 0.343), (1.82, 0.522), (1.53, 0.498), (-1.43, 0.464)]
-        armor.plate([(x + side * 0.093, y, z) for y, z in shield], along_axle * 0.032, paint)
+        # Нижняя штампованная щека несёт механизмы и охватывает обе концевые оси.
+        shield = [(-1.72, 0.469), (-1.57, 0.302), (-1.40, 0.221), (-1.19, 0.188),
+                  (0.99, 0.188), (1.22, 0.218), (1.59, 0.333), (1.75, 0.448),
+                  (1.76, 0.562), (1.45, 0.554), (0.88, 0.474), (-1.28, 0.453), (-1.52, 0.507)]
+        inset = [(-1.58, 0.424), (-1.38, 0.276), (-1.17, 0.230), (0.99, 0.230),
+                 (1.25, 0.270), (1.57, 0.390), (1.63, 0.472), (1.36, 0.475),
+                 (0.86, 0.421), (-1.37, 0.409)]
+        armor.plate([(x + side * 0.083, y, z) for y, z in shield], along_axle * 0.054, paint)
+        armor.plate([(x + side * 0.132, y, z) for y, z in inset], along_axle * 0.010, palette["panel"])
+        for first, last in zip(shield[:8], shield[1:9]):
+            armor.beam((x + side * 0.125, *first), (x + side * 0.125, *last),
+                       0.028, 0.027, rim)
         armor.beam((x + side * 0.113, -1.52, 0.455), (x + side * 0.113, 1.64, 0.484),
                    0.071, 0.042, rim)
         armor.beam((x + side * 0.075, -1.48, 0.818), (x + side * 0.075, 1.21, 1.077),
                    0.095, 0.111, paint)
-        for y in (-1.30, -0.83, -0.36, 0.11, 0.58, 1.05):
+        for index, y in enumerate((-1.30, -0.83, -0.36, 0.11, 0.58, 1.05), 1):
             z = 0.818 + (y + 1.48) * 0.259 / 2.69
-            armor.pin((x - side * 0.089, y, z + 0.018), (x + side * 0.076, y, z + 0.018),
-                      0.071, rim, 16)
+            roller = Geometry()
+            roller.pin((x - side * 0.089, y, z + 0.018), (x + side * 0.076, y, z + 0.018),
+                       0.080, rim, 16)
+            roller.pin((x + side * 0.076, y, z + 0.018), (x + side * 0.104, y, z + 0.018),
+                       0.041, track, 12)
+            model.add(f"ReturnRoller_{label}_{index:02}", assembly, (x, y, z + 0.018), roller)
             armor.turn((x + side * 0.126, y, z), along_axle, [(0, 0.035), (0.021, 0.035)], bolts, 6, False)
         for y in (-1.23, -0.97, -0.70, -0.43, -0.16, 0.11, 0.38, 0.65, 0.92, 1.19):
-            armor.rivet((x + side * 0.130, y, 0.278), along_axle, bolts, 0.015)
+            armor.rivet((x + side * 0.142, y, 0.276), along_axle, bolts, 0.014)
+        for y in (-1.13, -0.57, -0.01, 0.52):
+            armor.box((x + side * 0.132, y, 0.43), (0.022, 0.129, 0.047), paint)
+            for offset in (-0.041, 0.041):
+                armor.rivet((x + side * 0.143, y + offset, 0.432), along_axle, bolts, 0.011)
         for y1, y2, z1, z2 in ((0.98, 1.16, 0.46, 1.056), (0.73, 0.91, 0.46, 1.027),
                                (-1.44, -1.28, 0.46, 0.86), (-1.09, -1.28, 0.46, 0.86)):
             armor.beam((x + side * 0.069, y1, z1), (x + side * 0.069, y2, z2), 0.055, 0.063, paint)
-        spring = [(x + 0.072 * cos(i * 2 * pi / 11), 1.038 + 0.072 * sin(i * 2 * pi / 11),
-                   0.544 + i * 0.0067) for i in range(67)]
-        armor.tube(spring, 0.013, rim, 7)
-        armor.pin((x, 1.038, 0.478), (x, 1.038, 1.034), 0.026, track)
+        for y, z, mount_y in ((1.465, 0.663, 0.83), (-1.541, 0.472, -1.04)):
+            armor.plate([(x + side * 0.087, mount_y, 0.39),
+                         (x + side * 0.087, mount_y, 0.49),
+                         (x + side * 0.087, y, z + 0.056),
+                         (x + side * 0.087, y, z - 0.047)], along_axle * 0.048, paint)
+            armor.pin((x, y, z), (x + side * 0.129, y, z), 0.062, rim, 16)
+        spring_geometry = Geometry()
+        spring_x, spring_y = x + side * 0.034, 0.805
+        spring = [(spring_x + 0.063 * cos(i * 2 * pi / 12), spring_y + 0.063 * sin(i * 2 * pi / 12),
+                   0.533 + i * 0.0061) for i in range(73)]
+        spring_geometry.tube(spring, 0.014, rim, 8)
+        for z in (0.527, 0.981):
+            spring_geometry.pin((spring_x, spring_y, z - 0.010), (spring_x, spring_y, z + 0.010), 0.086, track, 20)
+        model.add(f"Spring_{label}", assembly, (spring_x, spring_y, 0.981), spring_geometry)
+        armor.pin((spring_x, spring_y, 0.47), (spring_x, spring_y, 1.057), 0.023, track)
+        for y in (0.563, 0.678):
+            armor.plate([(x + side * 0.097, y - 0.032, 0.471),
+                         (x + side * 0.097, y + 0.022, 0.471),
+                         (x + side * 0.097, y + 0.079, 0.982),
+                         (x + side * 0.097, y + 0.026, 1.019)], along_axle * 0.035, paint)
+            for z in (0.50, 0.963):
+                armor.rivet((x + side * 0.132, y + 0.014, z), along_axle, bolts, 0.017)
+        armor.beam((x + side * 0.103, 0.56, 0.493), (x + side * 0.103, 0.95, 0.495), 0.087, 0.048, paint)
+        armor.beam((x + side * 0.119, 0.867, 0.546), (x + side * 0.119, 1.465, 0.648), 0.051, 0.058, palette["panel"])
+        armor.beam((x + side * 0.124, 0.914, 0.532), (x + side * 0.124, 1.374, 0.615), 0.028, 0.020, rim)
+        for y, z in ((0.881, 0.546), (0.959, 0.562), (1.361, 0.63)):
+            armor.rivet((x + side * 0.148, y, z), along_axle, bolts, 0.018)
         model.add(f"Suspension_{label}_Carrier", assembly, (x, 0, 0.50), armor, bevel=0.004)
 
         groups = ((1.06, 0.795, 0.53), (0.25, -0.017), (-0.286, -0.554), (-0.83, -1.102))
@@ -253,6 +306,10 @@ def suspension(model, root, palette):
             support = Geometry()
             support.beam((x, ys[-1], 0.255), (x, ys[0], 0.255), 0.110, 0.105, paint)
             support.pin((x - 0.05, pivot_y, 0.267), (x - 0.05, pivot_y, 0.425), 0.047, rim)
+            for endpoint in (ys[0], ys[-1]):
+                support.beam((x + side * 0.048, pivot_y, 0.367), (x + side * 0.048, endpoint, 0.221),
+                             0.057, 0.063, palette["panel"])
+                support.pin((x - side * 0.058, endpoint, 0.206), (x + side * 0.104, endpoint, 0.206), 0.021, bolts)
             model.add(f"Bogie_{label}_{group_index}_Frame", bogie, (x, pivot_y, 0.37), support)
             for y in ys:
                 wheel_index += 1
@@ -289,6 +346,14 @@ def suspension(model, root, palette):
             radial = Vector((0, cos(angle), sin(angle)))
             sprocket.box(pivot + 0.359 * radial, (0.108, 0.075, 0.044), rim, (X, radial.cross(X), radial))
         sprocket.turn(pivot, along_axle, [(0.113, 0.111), (0.147, 0.110), (0.157, 0.064)], rim, 24)
+        sprocket.turn(pivot, along_axle, [(0.101, 0.285), (0.126, 0.285), (0.126, 0.253),
+                                         (0.101, 0.253), (0.101, 0.285)], rim, 32, cap=False)
+        for i in range(6):
+            angle = i * pi / 3
+            radial = Vector((0, cos(angle), sin(angle)))
+            sprocket.beam(pivot + 0.114 * along_axle + .122 * radial,
+                          pivot + 0.118 * along_axle + .261 * radial, .033, .031, palette["panel"])
+            sprocket.rivet(pivot + .147 * along_axle + .084 * radial, along_axle, bolts, .014)
         model.add(f"Sprocket_{label}", assembly, pivot, sprocket)
 
 
@@ -379,13 +444,13 @@ def main():
         "oxide": ("Oxidised exhaust", (105, 72, 51), 0.41, 0.69),
     }
     palette = {key: material(*spec, cast=key == "cast") for key, spec in palette_specs.items()}
-    asset = bpy.data.collections.new("Renault FT | R2 PREVIEW")
+    asset = bpy.data.collections.new("Renault FT | R2")
     scene.collection.children.link(asset)
     model = Model(asset)
     root = model.add("Renault_FT_Char_Canon_Girod")
     root["variant"] = VARIANT
     root["units"] = "metres; Blender +Y forward, +Z up"
-    root["status"] = "R2-PREVIEW"
+    root["status"] = "R2"
     chassis = hull(model, root, palette)
     turret(model, chassis, palette)
     tail(model, chassis, palette)

@@ -87,13 +87,13 @@ class Geometry:
     def plate(self, outline, shift, mat):
         self.loft([outline, [Vector(point) + Vector(shift) for point in outline]], mat)
 
-    def turn(self, center, axis, profile, mat, steps=20, smooth=True):
+    def turn(self, center, axis, profile, mat, steps=20, smooth=True, cap=True):
         center, axis = Vector(center), Vector(axis).normalized()
         swivel = axis.to_track_quat("Z", "Y")
         rings = [[center + swivel @ Vector((radius * cos(i * 2 * pi / steps),
                                            radius * sin(i * 2 * pi / steps), distance))
                   for i in range(steps)] for distance, radius in profile]
-        self.loft(rings, mat, smooth)
+        self.loft(rings, mat, smooth, cap)
 
     def pin(self, start, end, radius, mat, steps=12, smooth=True):
         span = Vector(end) - Vector(start)
@@ -128,6 +128,12 @@ class Geometry:
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
+        uv = mesh.uv_layers.new(name="Surface UV")
+        for polygon in mesh.polygons:
+            for loop in polygon.loop_indices:
+                x, y, z = mesh.vertices[mesh.loops[loop].vertex_index].co + origin
+                # Единое направление рисунка на бронелистах и отдельных подвижных деталях.
+                uv.data[loop].uv = (0.207 * y + 0.151 * x + 0.5, 0.355 * z + 0.235 * x)
         return mesh
 
 

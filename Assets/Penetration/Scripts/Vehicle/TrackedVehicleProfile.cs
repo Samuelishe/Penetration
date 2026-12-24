@@ -12,6 +12,7 @@ namespace Penetration.Vehicle
         [SerializeField] private float[] stationOffsets = { -1.34f, -0.67f, 0f, 0.67f, 1.34f };
         [SerializeField, Min(0.05f)] private float rayLength = 0.88f;
         [SerializeField, Min(0.01f)] private float travel = 0.44f;
+        [SerializeField, Min(0f)] private float edgeProbeRadius;
         [SerializeField, Min(1f)] private float spring = 36000f;
         [SerializeField, Min(0f)] private float damper = 4200f;
         [SerializeField, Min(0.1f)] private float forwardSpeed = 2.45f;
@@ -28,6 +29,7 @@ namespace Penetration.Vehicle
         public int StationCount => stationOffsets.Length;
         public float RayLength => rayLength;
         public float Travel => travel;
+        public float EdgeProbeRadius => edgeProbeRadius;
         public float Spring => spring;
         public float Damper => damper;
         public float ForwardSpeed => forwardSpeed;

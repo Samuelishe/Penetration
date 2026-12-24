@@ -54,7 +54,7 @@ SphereCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Radius: 0.78
-  m_Center: {x: 0, y: 0.5209442, z: 0}
+  m_Center: {x: 0, y: 0.5149717, z: 0}
 --- !u!114 &3845542186865813329
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134,6 +134,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 2100000, guid: fe1d77dfb12f65c47bcc186b7d740109, type: 2}
   - {fileID: 2100000, guid: 979e1e760a441744f8b1885efa96ebab, type: 2}
   - {fileID: 2100000, guid: 12accbc3af4493643b9a0e07dcaab41c, type: 2}
   - {fileID: 2100000, guid: 896a9d3e98e7da941bdd3843259397af, type: 2}

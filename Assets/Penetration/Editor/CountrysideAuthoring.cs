@@ -17,6 +17,7 @@ namespace Penetration.EditorTools
         private const string Prefabs = Root + "Prefabs/Environment/";
         private static readonly Vector3 TerrainOrigin = new(-104f, -5f, -73f);
         private static readonly Vector3 TerrainSize = new(208f, 24f, 224f);
+
         private static readonly Dictionary<string, string> Palette = new()
         {
             ["Bark"] = "594126", ["Pale bark"] = "90816A",
@@ -44,6 +45,7 @@ namespace Penetration.EditorTools
             var environment = ground.AddComponent<ProvingGroundEnvironment>();
             var terrain = BuildTerrain(ground.transform);
             SetYardMaterials();
+            OffsetTrainingSurfaces(scene);
             var kit = CreateKit();
             Scatter(ground.transform, terrain, kit);
             PlaceExercises(ground.transform, terrain, kit);
@@ -71,7 +73,30 @@ namespace Penetration.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException(scene.path);
             AssetDatabase.SaveAssets();
-            Debug.Log("R1 countryside: terrain, original prefab kit and interaction lanes saved.");
+            Debug.Log("Proving Ground: terrain, prefab kit and interaction lanes saved.");
+        }
+
+        [MenuItem("Penetration/Authoring/Apply R2 training surface offsets")]
+        public static void OffsetR2TrainingSurfaces()
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "Scenes/ProvingGround.unity");
+            OffsetTrainingSurfaces(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException(scene.path);
+        }
+
+        private static void OffsetTrainingSurfaces(UnityEngine.SceneManagement.Scene scene)
+        {
+            var course = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>())
+                .Where(node => node.name is "Rough slab" or "Cross Bank" or "Longitudinal Ramp");
+            foreach (var mesh in course)
+            {
+                // Верхние грани выступают над общей плитой полигона, включая пологие края.
+                var position = mesh.localPosition;
+                position.y = mesh.name == "Rough slab" ? .055f : .03f;
+                mesh.localPosition = position;
+            }
         }
 
         private static Terrain BuildTerrain(Transform parent)
@@ -91,6 +116,7 @@ namespace Penetration.EditorTools
                 var wz = TerrainOrigin.z + TerrainSize.z * z / (resolution - 1);
                 heights[z, x] = (LandHeight(wx, wz) - TerrainOrigin.y) / TerrainSize.y;
             }
+
             data.SetHeights(0, 0, heights);
             data.terrainLayers = new[]
             {
@@ -114,6 +140,7 @@ namespace Penetration.EditorTools
                 splats[z, x, 2] = road;
                 splats[z, x, 3] = stone;
             }
+
             data.SetAlphamaps(0, 0, splats);
             EditorUtility.SetDirty(data);
             var instance = Terrain.CreateTerrainGameObject(data);
@@ -132,14 +159,14 @@ namespace Penetration.EditorTools
             var beyondYard = Mathf.Max(x > 0 ? x - 51f : -54f - x, z > 0 ? z - 38f : -36f - z);
             var transition = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0f, 8f, beyondYard));
             var hill = Hill(x, z, -34, 83, 23, 30) * 6.6f
-                + Hill(x, z, 45, 99, 27, 26) * 10f
-                + Hill(x, z, -70, 24, 16, 22) * 5.2f
-                + Hill(x, z, 80, -8, 19, 33) * 7.8f
-                + Hill(x, z, -39, -59, 19, 10) * 3.5f;
+                       + Hill(x, z, 45, 99, 27, 26) * 10f
+                       + Hill(x, z, -70, 24, 16, 22) * 5.2f
+                       + Hill(x, z, 80, -8, 19, 33) * 7.8f
+                       + Hill(x, z, -39, -59, 19, 10) * 3.5f;
             var gully = Hill(x, z, 8f + 5f * Mathf.Sin(z * .08f), z, 4.5f, 1) * Hill(x, z, 8, 90, 35, 26) * 1.75f;
             var noise = (Mathf.PerlinNoise(46 + x * .085f, 27 + z * .08f) - .5f) * .82f;
             var lumps = Hill(x, z, 34, 57, 10, 13) * .27f * Mathf.Sin(x * 1.06f + z * 1.38f);
-            var trench = x >= 34.8f && x <= 51f && z > 11.15f && z < 25f ? -1.83f : -.07f;
+            var trench = x >= 34.8f && x <= 51f && z > 10.4f && z < 25.6f ? -1.83f : -.10f;
             return Mathf.Lerp(trench, hill - gully + noise + lumps, transition);
         }
 
@@ -176,10 +203,8 @@ namespace Penetration.EditorTools
 
         private static Texture2D Texture(string name, string darkHex, string lightHex)
         {
-            const int size = 128;
+            const int size = 256;
             var path = Art + "Terrain/" + name + ".png";
-            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (existing != null) return existing;
             var dark = ColorOf(darkHex);
             var light = ColorOf(lightHex);
             var image = new Texture2D(size, size, TextureFormat.RGB24, false);
@@ -194,13 +219,23 @@ namespace Penetration.EditorTools
                 var wy = y / (float)size;
                 var period = size / 24f;
                 var n = Mathf.Lerp(Mathf.Lerp(Mathf.PerlinNoise(gx, gy), Mathf.PerlinNoise(gx - period, gy), wx),
-                    Mathf.Lerp(Mathf.PerlinNoise(gx, gy - period), Mathf.PerlinNoise(gx - period, gy - period), wx), wy);
-                pixels[y * size + x] = Color.Lerp(dark, light, Mathf.Clamp01(n * .81f + (float)random.NextDouble() * .22f));
+                    Mathf.Lerp(Mathf.PerlinNoise(gx, gy - period), Mathf.PerlinNoise(gx - period, gy - period), wx),
+                    wy);
+                var grains = Mathf.Sin(wx * Mathf.PI * 96f) * Mathf.Cos(wy * Mathf.PI * 84f) * .065f;
+                var fibre = name == "TimberGrain" ? Mathf.Cos((wx * 19f + n * .22f) * Mathf.PI * 2f) * .18f : 0f;
+                pixels[y * size + x] = Color.Lerp(dark, light, Mathf.Clamp01(n * .81f + grains + fibre +
+                                                                             (float)random.NextDouble() * .16f));
             }
+
             image.SetPixels32(pixels);
-            File.WriteAllBytes(path, image.EncodeToPNG());
+            var bytes = image.EncodeToPNG();
             UnityEngine.Object.DestroyImmediate(image);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(bytes))
+            {
+                File.WriteAllBytes(path, bytes);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            }
+
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
@@ -222,11 +257,13 @@ namespace Penetration.EditorTools
                 material.SetColor("_BaseColor", Color.white);
                 EditorUtility.SetDirty(material);
             }
+
             // У контрольных насыпей UV в метрах. Даже резкая грань сохраняет непрерывный рисунок грунта.
             foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { Root + "Art/ProvingGround" }))
             {
                 var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(AssetDatabase.GUIDToAssetPath(guid));
-                mesh.uv = mesh.vertices.Select(vertex => new Vector2((vertex.x + vertex.y * 2f) / 4f, vertex.z / 4f)).ToArray();
+                mesh.uv = mesh.vertices.Select(vertex => new Vector2((vertex.x + vertex.y * 2f) / 4f, vertex.z / 4f))
+                    .ToArray();
                 EditorUtility.SetDirty(mesh);
             }
         }
@@ -234,6 +271,8 @@ namespace Penetration.EditorTools
         private static Dictionary<string, GameObject> CreateKit()
         {
             var materials = new Dictionary<string, Material>();
+            var timber = Texture("TimberGrain", "8B7964", "D5C4A3");
+            var stone = Texture("RockGrain", "9D9786", "D3CEBD");
             foreach (var (name, hex) in Palette)
             {
                 var material = LoadAsset<Material>(Art + "Materials/" + name.Replace(' ', '_') + ".mat",
@@ -241,11 +280,25 @@ namespace Penetration.EditorTools
                 material.SetColor("_BaseColor", ColorOf(hex));
                 material.SetFloat("_Smoothness", .12f);
                 material.enableInstancing = true;
+                if (name is "Bark" or "Pale bark" or "Oak" or "Weathered wood" or "Dark timber")
+                    material.SetTexture("_BaseMap", timber);
+                if (name is "Stone shade" or "Stone light")
+                    material.SetTexture("_BaseMap", stone);
+                if (name is "Meadow" or "Dry grass")
+                {
+                    material.SetColor("_BaseColor", ColorOf(name == "Meadow" ? "859250" : "A39D5F"));
+                    material.SetFloat("_Cull", 0f);
+                    material.SetFloat("_ReceiveShadows", 0f);
+                    material.EnableKeyword("_RECEIVE_SHADOWS_OFF");
+                }
+
                 EditorUtility.SetDirty(material);
                 materials.Add(name, material);
             }
+
             var kit = new Dictionary<string, GameObject>();
-            foreach (var path in Directory.GetFiles(Art + "Models", "*.fbx").OrderBy(path => path, StringComparer.Ordinal))
+            foreach (var path in Directory.GetFiles(Art + "Models", "*.fbx")
+                         .OrderBy(path => path, StringComparer.Ordinal))
             {
                 var normalizedPath = path.Replace('\\', '/');
                 var name = Path.GetFileNameWithoutExtension(path);
@@ -255,18 +308,23 @@ namespace Penetration.EditorTools
                     importer.bakeAxisConversion = true;
                     importer.SaveAndReimport();
                 }
+
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(normalizedPath);
                 var prefab = new GameObject(name);
                 var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-                PrefabUtility.UnpackPrefabInstance(visual, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                PrefabUtility.UnpackPrefabInstance(visual, PrefabUnpackMode.Completely,
+                    InteractionMode.AutomatedAction);
                 visual.transform.SetParent(prefab.transform, false);
                 var renderers = visual.GetComponentsInChildren<MeshRenderer>();
                 foreach (var renderer in renderers)
                 {
                     renderer.sharedMaterials = renderer.sharedMaterials.Select(material =>
-                        materials.TryGetValue(material.name, out var mapped) ? mapped : throw new InvalidOperationException(material.name)).ToArray();
+                        materials.TryGetValue(material.name, out var mapped)
+                            ? mapped
+                            : throw new InvalidOperationException(material.name)).ToArray();
                     if (name.EndsWith("Tuft")) renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
+
                 var bounds = renderers[0].bounds;
                 foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
                 Debug.Log($"R1 kit | {name}: {bounds.size:F2} m, {renderers.Length} meshes");
@@ -274,6 +332,7 @@ namespace Penetration.EditorTools
                 kit.Add(name, PrefabUtility.SaveAsPrefabAsset(prefab, Prefabs + name + ".prefab"));
                 UnityEngine.Object.DestroyImmediate(prefab);
             }
+
             return kit;
         }
 
@@ -345,6 +404,7 @@ namespace Penetration.EditorTools
                 piece.size = meshBounds.size * .92f;
                 fragments.Add(Fragment(obj, mass / renderers.Length));
             }
+
             prefab.AddComponent<BreakableObstacle>().Configure(box, fragments.ToArray(), energy, impulse, .85f);
         }
 
@@ -372,22 +432,25 @@ namespace Penetration.EditorTools
             var trees = new[] { "YoungBirch", "FieldElm", "OldOak" };
             var placed = new List<Vector2>();
             foreach (var grove in groves)
-            for (var index = 0; index < grove.count * 3; index++)
-            {
-                var dx = Range(random, -grove.radius, grove.radius);
-                var dz = Range(random, -grove.radius, grove.radius);
-                var x = grove.x + dx;
-                var z = grove.z + dz;
-                var point = new Vector2(x, z);
-                if (dx * dx + dz * dz > grove.radius * grove.radius || RoadWeight(x, z) > .35f
-                    || placed.Any(other => (other - point).sqrMagnitude < 9f)) continue;
-                placed.Add(point);
-                var scale = Range(random, .86f, 1.16f);
-                Place(parent, terrain, kit[trees[random.Next(trees.Length)]], x, z, Range(random, 0, 360), scale);
-                if (index % 3 == 0)
-                    Place(parent, terrain, kit[index % 2 == 0 ? "Hawthorn" : "LowScrub"],
-                        x + 1.45f, z + 1.1f, Range(random, 0, 360), Range(random, .78f, 1.38f));
-            }
+                for (var index = 0; index < grove.count * 3; index++)
+                {
+                    var dx = Range(random, -grove.radius, grove.radius);
+                    var dz = Range(random, -grove.radius, grove.radius);
+                    var x = grove.x + dx;
+                    var z = grove.z + dz;
+                    var point = new Vector2(x, z);
+                    if (dx * dx + dz * dz > grove.radius * grove.radius || RoadWeight(x, z) > .35f
+                                                                        || placed.Any(other =>
+                                                                            (other - point).sqrMagnitude < 9f))
+                        continue;
+                    placed.Add(point);
+                    var scale = Range(random, .86f, 1.16f);
+                    Place(parent, terrain, kit[trees[random.Next(trees.Length)]], x, z, Range(random, 0, 360), scale);
+                    if (index % 3 == 0)
+                        Place(parent, terrain, kit[index % 2 == 0 ? "Hawthorn" : "LowScrub"],
+                            x + 1.45f, z + 1.1f, Range(random, 0, 360), Range(random, .78f, 1.38f));
+                }
+
             for (var index = 0; index < 64; index++)
             {
                 var x = Range(random, -92f, 91f);
@@ -396,10 +459,12 @@ namespace Penetration.EditorTools
                 var rock = index % 4 == 0 ? "SplitStone" : "Flint";
                 Place(parent, terrain, kit[rock], x, z, Range(random, 0, 360), Range(random, .64f, 1.36f));
             }
+
             BatchGrass(parent, terrain, kit, random);
         }
 
-        private static void BatchGrass(Transform parent, Terrain terrain, Dictionary<string, GameObject> kit, System.Random random)
+        private static void BatchGrass(Transform parent, Terrain terrain, Dictionary<string, GameObject> kit,
+            System.Random random)
         {
             var grass = new GameObject("Grass patches").transform;
             grass.SetParent(parent, false);
@@ -425,11 +490,13 @@ namespace Penetration.EditorTools
                             Scale = Range(random, .78f, 1.75f)
                         });
                     }
+
                     if (samples.Count == 0) continue;
                     var label = $"{name}_{row}_{column}";
                     var chunk = new GameObject(label);
                     chunk.transform.SetParent(grass, false);
-                    chunk.AddComponent<GrassPatches>().Configure(source.sharedMesh, shared, meshToPrefab, samples.ToArray());
+                    chunk.AddComponent<GrassPatches>()
+                        .Configure(source.sharedMesh, shared, meshToPrefab, samples.ToArray());
                 }
             }
         }
@@ -474,6 +541,7 @@ namespace Penetration.EditorTools
                     mark = new GameObject(name).transform;
                     mark.SetParent(markers, false);
                 }
+
                 mark.position = new Vector3(x, Height(terrain, x, z) + .10f, z);
             }
         }
@@ -488,7 +556,8 @@ namespace Penetration.EditorTools
         }
 
         private static float Height(Terrain terrain, float x, float z) =>
-            Mathf.Max(InsideYard(x, z) ? 0f : -4f, terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y);
+            Mathf.Max(InsideYard(x, z) ? 0f : -4f,
+                terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y);
 
         private static float Range(System.Random random, float min, float max) =>
             Mathf.Lerp(min, max, (float)random.NextDouble());

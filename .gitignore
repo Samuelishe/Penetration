@@ -29,6 +29,8 @@ sysinfo.txt
 # local tooling/cache
 /.local/
 /.codex-cache/
+/.agents/skills/unity-cli/
+/.claude/skills/unity-cli/
 __pycache__/
 *.py[cod]
 /.venv/

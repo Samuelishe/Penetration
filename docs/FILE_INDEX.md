@@ -38,7 +38,7 @@
 - `Assets/Penetration/Editor/CountrysideAuthoring.cs` собирает библиотеку и местность в Unity. [Исходники сельского окружения](../art-source/proving-ground/README.md)
 - `Assets/Penetration/Tests/PlayMode/`, `eng/r1-smoke.ps1`, `Penetration.slnx` — испытания, Windows smoke и решение Rider.
 
-## План, не утверждение существования
+## План дальнейшей структуры
 
 | Область | Предполагаемый путь |
 |---|---|
@@ -47,3 +47,10 @@
 | Сборки, evidence | out/, TestResults/ (ignored) |
 
 R0-BOOTSTRAP: заменить предполагаемые пути фактическими, не перечислять все .meta/texture файлы. Если индекс устарел, `git ls-files` и узкий `rg --files` по соответствующему корню. Не трогать генерируемые Unity кэши.
+
+## Есть в R2
+
+- `Assets/Penetration/Scripts/Vehicle/RenaultFTVisuals.cs` — замкнутые ленты траков, катки, подвеска, мышь и материалы Renault FT. `ProvingGroundGraphics.cs` — локальные настройки Windows Player.
+- `Assets/Penetration/Editor/RenaultFTAuthoring.cs` — обновление префаба, составные физические оболочки и импорт PBR. `art-source/renault-ft/r2-preview/textures.py` — собственные карты окраски и металла.
+- `Assets/Penetration/Tests/PlayMode/R1PhysicsTests.cs` — исходные регрессии R1 и новые проверки R2. `eng/r1-smoke.ps1 -R2` — нативный ввод, экранные режимы, сравнение при движении и замер. `WorldCourseLabels.cs` и `Art/ProvingGround/Resources/WorldSignText.shader` отвечают за надписи с учётом глубины.
+- [R2_ACCEPTANCE](R2_ACCEPTANCE.md) — соответствие между входными кадрами владельца, исправлениями и доказательствами.

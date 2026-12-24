@@ -54,9 +54,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.13
-  m_Height: 3.901437
+  m_Height: 4.077961
   m_Direction: 1
-  m_Center: {x: 0, y: 1.9507185, z: 0}
+  m_Center: {x: 0, y: 2.0389805, z: 0}
 --- !u!54 &7730010809696187610
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -152,8 +152,8 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 773ed4b7d40fb944ab6b855d6107b801, type: 2}
   - {fileID: 2100000, guid: 50617fdd58a871446a75cf5325ff9862, type: 2}
-  - {fileID: 2100000, guid: 12accbc3af4493643b9a0e07dcaab41c, type: 2}
   - {fileID: 2100000, guid: 896a9d3e98e7da941bdd3843259397af, type: 2}
+  - {fileID: 2100000, guid: 12accbc3af4493643b9a0e07dcaab41c, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -231,9 +231,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.13
-  m_Height: 3.901437
+  m_Height: 4.077961
   m_Direction: 1
-  m_Center: {x: 0, y: 1.9507185, z: 0}
+  m_Center: {x: 0, y: 2.0389805, z: 0}
 --- !u!114 &2967671152773091287
 MonoBehaviour:
   m_ObjectHideFlags: 0

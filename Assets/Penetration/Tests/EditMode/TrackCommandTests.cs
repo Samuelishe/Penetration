@@ -26,5 +26,21 @@ namespace Penetration.Tests
             Assert.That(command.Right, Is.EqualTo(-1f));
             Assert.That(command.Braking, Is.True);
         }
+
+        [TestCase(0f, 0f, 0f, 0f)]
+        [TestCase(1f, 0f, 1f, 1f)]
+        [TestCase(-1f, 0f, -1f, -1f)]
+        [TestCase(0f, -1f, -1f, 1f)]
+        [TestCase(0f, 1f, 1f, -1f)]
+        [TestCase(1f, -1f, 0f, 1f)]
+        [TestCase(1f, 1f, 1f, 0f)]
+        [TestCase(-1f, -1f, 0f, -1f)]
+        [TestCase(-1f, 1f, -1f, 0f)]
+        public void PlayerTurningFollowsTravelDirection(float throttle, float turn, float left, float right)
+        {
+            var command = TrackCommand.FromPlayerInput(throttle, turn);
+            Assert.That(command.Left, Is.EqualTo(left));
+            Assert.That(command.Right, Is.EqualTo(right));
+        }
     }
 }

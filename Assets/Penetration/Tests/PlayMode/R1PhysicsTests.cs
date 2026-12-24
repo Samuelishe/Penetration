@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Penetration.Vehicle;
 using UnityEngine;
@@ -339,6 +340,192 @@ namespace Penetration.Tests
             Assert.That(measured[1] - measured[0], Is.GreaterThan(6f));
             Assert.That(distances[0], Is.GreaterThan(4f));
             Assert.That(distances[1], Is.EqualTo(distances[0]).Within(0.18f));
+        }
+
+        [TestCase(1, -1)]
+        [TestCase(1, 1)]
+        [TestCase(-1, -1)]
+        [TestCase(-1, 1)]
+        public void PlayerCombinationsMoveOnExpectedSide(int direction, int turn)
+        {
+            Reset("Flat");
+            var start = vehicle.Body.position;
+            Drive(TrackCommand.FromPlayerInput(direction, turn), 3f);
+            var delta = vehicle.Body.position - start;
+            Measure(FormattableString.Invariant($"player axes ({direction},{turn}): x={delta.x:F3}, z={delta.z:F3}"));
+            Assert.That(delta.z * direction, Is.GreaterThan(.6f));
+            Assert.That(delta.x * turn, Is.GreaterThan(.18f));
+        }
+
+        [TestCase("Low step 0.18 m", 0.76f, 0f)]
+        [TestCase("Tall step 0.38 m", 1.0f, 0f)]
+        [TestCase("Tall step 0.38 m", 1.0f, -12f)]
+        public void R2CrossesControlSteps(string obstacleName, float throttle, float yaw)
+        {
+            var box = GameObject.Find(obstacleName).GetComponent<BoxCollider>();
+            var crossing = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            var start = new Vector3(box.bounds.center.x, .07f, box.bounds.center.z) - crossing * 3.6f;
+            Place(start, Quaternion.Euler(0, yaw, 0));
+            var max = vehicle.Body.position.y;
+            Drive(new TrackCommand(throttle, throttle), 7f, () => max = Mathf.Max(max, vehicle.Body.position.y));
+            var passed = Vector3.Dot(vehicle.Body.position - box.bounds.center, crossing);
+            Measure(FormattableString.Invariant(
+                $"{obstacleName}: height={box.bounds.size.y:F2} m, yaw={yaw:F0}°, advance={passed:F2} m past center, peak Y={max:F3} m"));
+            Assert.That(passed, Is.GreaterThan(1.3f));
+            Assert.That(max, Is.GreaterThan(box.bounds.size.y * .35f));
+        }
+
+        [TestCase(0f, .72f)]
+        [TestCase(24f, 1f)]
+        public void R2CrossesSmallStone(float yaw, float throttle)
+        {
+            var rock = UnityEngine.Object.Instantiate(countryside.GetComponentsInChildren<MeshCollider>()
+                .First(collider => collider.transform.parent.name == "Flint").transform.parent.gameObject);
+            try
+            {
+                rock.transform.SetPositionAndRotation(new Vector3(-2.70f, 0, -17f), Quaternion.Euler(0, 16f, 0));
+                rock.transform.localScale = Vector3.one;
+                var col = rock.GetComponentInChildren<MeshCollider>();
+                var forward = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+                Place(new Vector3(-2, .07f, -17f) - forward * 3.7f, Quaternion.Euler(0, yaw, 0));
+                var max = vehicle.Body.position.y;
+                Drive(new TrackCommand(throttle, throttle), 6.1f, () => max = Mathf.Max(max, vehicle.Body.position.y));
+                var advance = Vector3.Dot(vehicle.Body.position - rock.transform.position, forward);
+                Measure(FormattableString.Invariant(
+                    $"small stone: height={col.bounds.max.y:F3} m, yaw={yaw:F0}°, advance={advance:F2} m, peak Y={max:F2} m"));
+                Assert.That(advance, Is.GreaterThan(1.7f));
+                Assert.That(max, Is.GreaterThan(.04f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rock);
+            }
+        }
+
+        [Test]
+        public void R2LeavesTrenchAndRecoversLevelTravel()
+        {
+            Reset("Trench");
+            var lowest = vehicle.Body.position.y;
+            Drive(Forward, 8.2f, () => lowest = Mathf.Min(lowest, vehicle.Body.position.y));
+            Measure(FormattableString.Invariant($"trench crossing: low={lowest:F2} m, end={vehicle.Body.position:F2}"));
+            Assert.That(lowest, Is.LessThan(-.85f));
+            Assert.That(vehicle.Body.position.z, Is.GreaterThan(25.5f));
+            Assert.That(vehicle.Body.position.y, Is.GreaterThan(-.2f));
+        }
+
+        [Test]
+        public void R2BeltWheelsTurretGunAndPaintAreIndependent()
+        {
+            Reset("Flat");
+            var visuals = vehicle.GetComponent<RenaultFTVisuals>();
+            Assert.That(visuals, Is.Not.Null);
+            var nodes = vehicle.GetComponentsInChildren<Transform>();
+            var l = nodes.Single(node => node.name == "Track_L_Link_01");
+            var r = nodes.Single(node => node.name == "Track_R_Link_01");
+            var wheel = nodes.Single(node => node.name == "RoadWheel_L_01");
+            var gun = nodes.Single(node => node.name == "Gun_Pitch_SA18");
+            var turret = nodes.Single(node => node.name == "Turret_Yaw");
+            var beforeLeft = l.localPosition;
+            var beforeRight = r.localPosition;
+            var wheelRest = wheel.localRotation;
+            var gunRest = gun.localRotation;
+            var turretRest = turret.localRotation;
+            Drive(new TrackCommand(1f, -1f), .65f, () => visuals.Animate(Dt));
+            Assert.That(visuals.LeftPhase, Is.InRange(.15f, 3f));
+            Assert.That(visuals.RightPhase, Is.InRange(6f, 9.1f));
+            Assert.That(Vector3.Distance(l.localPosition, beforeLeft), Is.GreaterThan(.1f));
+            Assert.That(Vector3.Distance(r.localPosition, beforeRight), Is.GreaterThan(.1f));
+            Assert.That(Quaternion.Angle(wheelRest, wheel.localRotation), Is.GreaterThan(8f));
+            var aim = vehicle.transform.TransformDirection(Quaternion.Euler(-40f, 100f, 0f) * Vector3.forward);
+            visuals.FollowView(aim, 2f);
+            Assert.That(visuals.TurretYaw, Is.EqualTo(76f).Within(.01f));
+            Assert.That(visuals.GunElevation, Is.EqualTo(28f));
+            Assert.That(Quaternion.Angle(gunRest, gun.localRotation), Is.EqualTo(28f).Within(.01f));
+            Assert.That(Quaternion.Angle(turretRest, turret.localRotation), Is.EqualTo(76f).Within(.01f));
+            driver.Orbit.Recenter(21f, 13f);
+            var independent = driver.Orbit.ViewDirection;
+            vehicle.Body.rotation *= Quaternion.Euler(0f, 90f, 0f);
+            Assert.That(driver.Orbit.ViewDirection, Is.EqualTo(independent));
+            for (var index = 1; index <= 3; index++)
+            {
+                visuals.CyclePaint();
+                Assert.That(visuals.PaintIndex, Is.EqualTo(index % 3));
+            }
+
+            driver.ResetToStart();
+            Assert.That(visuals.TurretYaw, Is.Zero);
+            Assert.That(visuals.GunElevation, Is.Zero);
+            Assert.That(visuals.LeftPhase, Is.Zero);
+        }
+
+        [TestCase("Birch run", "YoungBirch")]
+        [TestCase("Shed run", "FieldShed")]
+        public void R2GroundedDebrisSettlesAndResetRestoresIt(string marker, string name)
+        {
+            var obstacle = farm.Find(name).GetComponent<BreakableObstacle>();
+            var piece = obstacle.GetFragment(0);
+            var initialPosition = piece.position;
+            Reset(marker);
+            Drive(Forward, 4.2f);
+            Assert.That(obstacle.IsBroken, Is.True);
+            Assert.That(piece.detectCollisions, Is.True);
+            Reset("Flat");
+            Drive(default, 10f, () => obstacle.UpdateFragments(Dt));
+            Measure(FormattableString.Invariant($"{name} after settling: pos={piece.position:F2}, lean={Vector3.Angle(Vector3.up, piece.rotation * Vector3.up):F1}°, linear={piece.linearVelocity.magnitude:F3}, angular={piece.angularVelocity.magnitude:F3}, settled={obstacle.IsFragmentSettled(0)}"));
+            Assert.That(obstacle.IsFragmentSettled(0), Is.True);
+            Assert.That(piece.detectCollisions, Is.False);
+            driver.ResetToStart();
+            Assert.That(obstacle.IsBroken, Is.False);
+            Assert.That(obstacle.IsFragmentSettled(0), Is.False);
+            Assert.That(Vector3.Distance(initialPosition, piece.position), Is.LessThan(.03f));
+        }
+
+        [Test]
+        public void CourseLabelsUseDepthTestedWorldMaterial()
+        {
+            var labels = UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsSortMode.None);
+            Assert.That(labels.Length, Is.EqualTo(7));
+            foreach (var label in labels)
+            {
+                var rendered = label.GetComponent<MeshRenderer>();
+                Assert.That(rendered.sharedMaterial.shader.name, Is.EqualTo("Penetration/World Sign Text"));
+                Assert.That(label.font, Is.Not.Null);
+            }
+        }
+
+        private void Place(Vector3 position, Quaternion rotation)
+        {
+            vehicle.ResetAt(position, rotation);
+            Physics.SyncTransforms();
+            Drive(default, 1.6f);
+        }
+
+        [Test]
+        public void R2RockingKeepsVisualShoesNearTheSupportPlane()
+        {
+            Reset("Flat");
+            var visuals = vehicle.GetComponent<RenaultFTVisuals>();
+            var shoes = vehicle.GetComponentsInChildren<Transform>().Where(node =>
+                node.name.StartsWith("Track_", StringComparison.Ordinal) && node.name.Contains("_Link_")).ToArray();
+            Assert.That(shoes.Length, Is.EqualTo(64));
+            var lowest = 0f;
+            var pitch = 0f;
+            Action sample = () =>
+            {
+                visuals.Animate(Dt);
+                foreach (var shoe in shoes)
+                    lowest = Mathf.Min(lowest, shoe.position.y - .04f);
+                pitch = Mathf.Max(pitch, Vector3.Angle(vehicle.Body.rotation * Vector3.up, Vector3.up));
+            };
+            for (var index = 0; index < 3; index++)
+            {
+                Drive(Forward, .85f, sample);
+                Drive(Reverse, .85f, sample);
+            }
+            Measure(FormattableString.Invariant($"rocking: worst shoe-to-floor clearance={lowest:F3} m, peak tilt={pitch:F1}°"));
+            Assert.That(lowest, Is.GreaterThan(-.10f));
+            Assert.That(pitch, Is.GreaterThan(.25f));
         }
 
         private void Reset(string marker, bool settle = true)

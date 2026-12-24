@@ -53,8 +53,8 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.7557286
-  m_Center: {x: 0, y: 0.2718989, z: 0}
+  m_Radius: 0.7418832
+  m_Center: {x: 0, y: 0.27488813, z: 0}
 --- !u!114 &5580371592299487690
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -95,7 +95,7 @@ Transform:
   m_GameObject: {fileID: 7963225575511931597}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000030908623, y: 0.7071068, z: 0.7071067, w: 0.000000030908616}
-  m_LocalPosition: {x: -0.000000029802322, y: 0, z: -0.000000029802322}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -134,6 +134,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 2100000, guid: fe1d77dfb12f65c47bcc186b7d740109, type: 2}
   - {fileID: 2100000, guid: 979e1e760a441744f8b1885efa96ebab, type: 2}
   - {fileID: 2100000, guid: 12accbc3af4493643b9a0e07dcaab41c, type: 2}
   - {fileID: 2100000, guid: 896a9d3e98e7da941bdd3843259397af, type: 2}

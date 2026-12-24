@@ -1,4 +1,4 @@
-"""Original low-poly rural objects for ProvingGround, authored in metres."""
+"""Original rural objects for ProvingGround, authored in metres."""
 import argparse
 import math
 from pathlib import Path
@@ -65,8 +65,12 @@ class Kit:
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=1, location=position)
         obj = self.finish(material, "Lobe")
         for vertex in obj.data.vertices:
+            direction = vertex.co.normalized()
+            variation = 1 + .12 * math.sin(direction.x * 11 + direction.z * 8) * math.cos(direction.y * 9)
             for axis in range(3):
-                vertex.co[axis] *= radii[axis] * self.random.uniform(0.87, 1.14)
+                vertex.co[axis] *= radii[axis] * variation
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = True
         obj.rotation_euler.z = self.random.uniform(-math.pi, math.pi)
         return obj
 
@@ -87,29 +91,46 @@ class Kit:
         hip, top = (0, 0, height * .48), (lean, .06, height * .89)
         self.beam((0, 0, -.08), hip, radius, radius * .64, bark)
         self.beam(hip, top, radius * .64, radius * .13, bark)
-        for step, leaf in enumerate(("Leaf shade", "Leaf middle", "Leaf light", "Leaf middle", "Leaf shade", "Leaf light")):
-            angle = math.tau * step / 5.7
-            spread = crown * (0.52 if step < 5 else 0.09)
-            end = (lean + math.cos(angle)*spread, math.sin(angle)*spread, height*(.63 + .038*step))
+        leaves = ("Leaf shade", "Leaf middle", "Leaf light")
+        for step in range(9):
+            angle = step * 2.39996 + lean * 5
+            spread = crown * (.56 - .34 * (step / 8) ** 2)
+            end = (lean + math.cos(angle)*spread, math.sin(angle)*spread, height*(.60 + .038*step))
             self.beam((0, 0, height*(.38+.035*step)), end, radius*.34, radius*.08, bark)
-            self.organic(end, (crown*.51, crown*.53, height*(.145+.009*step)), leaf)
+            self.organic(end, (crown*.41, crown*.43, height*(.12+.004*step)), leaves[step % 3], 3)
+            for branch in (-1, 1):
+                twig = (end[0] + branch * math.cos(angle+.72)*crown*.29,
+                        end[1] + branch * math.sin(angle+.72)*crown*.26,
+                        end[2] + height * (.025 + .014 * branch))
+                self.organic(twig, (crown*.24, crown*.25, height*.071), leaves[(step + branch) % 3], 2)
         self.combine(name)
 
     def bush(self, name, width, height):
         self.surface(name)
-        for step in range(6):
-            angle = math.tau * step / 5
-            radius = width * (.29 if step < 5 else .02)
-            self.organic((math.cos(angle)*radius, math.sin(angle)*radius, height*(.45 if step < 5 else .66)),
-                         (width*.32, width*.31, height*.38), ("Hedge", "Leaf middle", "Leaf light")[step % 3])
+        for step in range(12):
+            angle = step * 2.39996
+            radius = width * (.38 - .018 * step)
+            center = (math.cos(angle)*radius, math.sin(angle)*radius, height*(.31 + .033*step))
+            self.beam((0, 0, 0), center, .018, .008, "Bark")
+            self.organic(center, (width*.23, width*.20, height*.28), ("Hedge", "Leaf middle", "Leaf light")[step % 3])
         self.combine(name)
 
     def rock(self, name, size):
         self.surface(name)
-        obj = self.organic((0, 0, size[2]*.24), size, "Stone shade")
+        obj = self.organic((0, 0, 0), size, "Stone shade", 3)
+        for vertex in obj.data.vertices:
+            if name == "Boulder":
+                # Широкий высокий уступ сохраняет роль ограничителя маршрута.
+                vertex.co.z = max(-.09, size[2] * .91 + vertex.co.z)
+                if vertex.co.z < size[2] * 1.05:
+                    vertex.co.y *= 1.24
+            else:
+                vertex.co.z += size[2] * .21
+                vertex.co.z = max(-size[2] * .38, vertex.co.z)
         obj.data.materials.append(self.materials["Stone light"])
         for poly in obj.data.polygons:
-            poly.material_index = int(poly.center.z > 0.17 and self.random.random() < 0.56)
+            poly.material_index = int(poly.center.z > size[2] * .48 and
+                                      math.sin(poly.center.x * 8 + poly.center.y * 11) > -.36)
         self.combine(name)
 
     def grass(self, name, count, width, height, material):
@@ -118,15 +139,19 @@ class Kit:
         for _ in range(count):
             x, y = [self.random.uniform(-width, width) for _ in range(2)]
             angle = self.random.uniform(0, math.tau)
-            w = width * self.random.uniform(.02, .07)
+            w = width * self.random.uniform(.068, .13)
             dx, dy = w * math.cos(angle), w * math.sin(angle)
-            h = height * self.random.uniform(.35, 1)
+            h = height * self.random.uniform(.41, 1)
             base = len(vertices)
-            vertices.extend(((x-dx, y-dy, -.025), (x+dx, y+dy, -.025), (x-dy*3, y+dx*3, h)))
-            faces.extend(((base, base+1, base+2), (base, base+2, base+1)))
+            vertices.extend(((x-dx, y-dy, -.025), (x+dx, y+dy, -.025),
+                             (x+dx*.68-dy, y+dy*.68+dx, h*.65),
+                             (x-dx*.68-dy, y-dy*.68+dx, h*.65),
+                             (x-dy*2, y+dx*2, h)))
+            faces.extend(((base, base+1, base+2, base+3), (base+3, base+2, base+4)))
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(vertices, [], faces)
         mesh.materials.append(self.materials[material])
+        mesh.normals_split_custom_set([(0, 0, 1)] * len(mesh.loops))
         self.collection.objects.link(bpy.data.objects.new(name, mesh))
 
     def fence(self, name, close=False, gate=False):
@@ -168,11 +193,11 @@ def main():
     kit.tree("OldOak", 8.5, .46, 3.05, "Bark", .20)
     kit.bush("Hawthorn", 1.65, 1.29)
     kit.bush("LowScrub", 1.31, .68)
-    kit.rock("Flint", (.41, .34, .32))
+    kit.rock("Flint", (.43, .36, .245))
     kit.rock("Boulder", (1.24, .91, 1.10))
     kit.rock("SplitStone", (.83, .65, .59))
-    kit.grass("MeadowTuft", 22, .35, .43, "Meadow")
-    kit.grass("DryTuft", 16, .28, .35, "Dry grass")
+    kit.grass("MeadowTuft", 15, .35, .33, "Meadow")
+    kit.grass("DryTuft", 11, .28, .27, "Dry grass")
     kit.fence("RailFence")
     kit.fence("PaleFence", close=True)
     kit.fence("FieldGate", gate=True)

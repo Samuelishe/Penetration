@@ -10,6 +10,7 @@ namespace Penetration.Vehicle
 
         private void Awake()
         {
+            gameObject.AddComponent<WorldCourseLabels>();
             obstacles = GetComponentsInChildren<BreakableObstacle>(true);
             shrubs = GetComponentsInChildren<CompressibleShrub>(true);
         }

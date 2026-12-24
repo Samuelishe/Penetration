@@ -1,5 +1,8 @@
 {
-  "name": "Penetration.Vehicle",
-  "rootNamespace": "Penetration.Vehicle",
-  "references": ["Unity.InputSystem"]
+    "name": "Penetration.Vehicle",
+    "rootNamespace": "Penetration.Vehicle",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ]
 }
