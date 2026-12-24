@@ -1,0 +1,202 @@
+"""Original low-poly rural objects for ProvingGround, authored in metres."""
+import argparse
+import math
+from pathlib import Path
+import random
+import sys
+
+import bpy
+from mathutils import Vector
+
+
+PALETTE = {
+    "Bark": (0.27, 0.19, 0.12), "Pale bark": (0.52, 0.46, 0.34),
+    "Leaf shade": (0.16, 0.26, 0.089), "Leaf middle": (0.26, 0.39, 0.118),
+    "Leaf light": (0.42, 0.50, 0.165), "Hedge": (0.28, 0.36, 0.14),
+    "Meadow": (0.40, 0.46, 0.16), "Dry grass": (0.55, 0.49, 0.25),
+    "Stone shade": (0.37, 0.38, 0.33), "Stone light": (0.55, 0.53, 0.45),
+    "Oak": (0.38, 0.26, 0.16), "Weathered wood": (0.53, 0.39, 0.25),
+    "Dark timber": (0.29, 0.21, 0.14), "Roof": (0.32, 0.31, 0.24),
+    "Limewash": (0.64, 0.55, 0.38),
+}
+
+
+class Kit:
+    def __init__(self):
+        self.random = random.Random(1432)
+        self.materials = {}
+        for name, color in PALETTE.items():
+            material = bpy.data.materials.new(name)
+            material.diffuse_color = (*color, 1)
+            self.materials[name] = material
+        self.collection = None
+
+    def surface(self, name):
+        self.collection = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(self.collection)
+
+    def finish(self, material, name):
+        obj = bpy.context.object
+        obj.name = name
+        for link in list(obj.users_collection):
+            link.objects.unlink(obj)
+        self.collection.objects.link(obj)
+        obj.data.materials.append(self.materials[material])
+        return obj
+
+    def board(self, name, material, position, size, roof_angle=0):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=position, rotation=(0, roof_angle, 0))
+        obj = self.finish(material, name)
+        obj.scale = size
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        bevel = obj.modifiers.new("Worn edges", "BEVEL")
+        bevel.width, bevel.segments = 0.012, 1
+        return obj
+
+    def beam(self, start, end, base, tip, material):
+        direction = Vector(end) - Vector(start)
+        bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=base, radius2=tip, depth=direction.length,
+                                       location=Vector(start) + direction * 0.5)
+        obj = self.finish(material, "Branch")
+        obj.rotation_euler = direction.to_track_quat('Z', 'Y').to_euler()
+        return obj
+
+    def organic(self, position, radii, material, subdivisions=2):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=1, location=position)
+        obj = self.finish(material, "Lobe")
+        for vertex in obj.data.vertices:
+            for axis in range(3):
+                vertex.co[axis] *= radii[axis] * self.random.uniform(0.87, 1.14)
+        obj.rotation_euler.z = self.random.uniform(-math.pi, math.pi)
+        return obj
+
+    def combine(self, name, origin=(0, 0, 0)):
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in self.collection.objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = list(self.collection.objects)[0]
+        bpy.ops.object.join()
+        obj = bpy.context.object
+        obj.name = name
+        bpy.context.scene.cursor.location = origin
+        bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+    def tree(self, name, height, radius, crown, bark, lean):
+        self.surface(name)
+        hip, top = (0, 0, height * .48), (lean, .06, height * .89)
+        self.beam((0, 0, -.08), hip, radius, radius * .64, bark)
+        self.beam(hip, top, radius * .64, radius * .13, bark)
+        for step, leaf in enumerate(("Leaf shade", "Leaf middle", "Leaf light", "Leaf middle", "Leaf shade", "Leaf light")):
+            angle = math.tau * step / 5.7
+            spread = crown * (0.52 if step < 5 else 0.09)
+            end = (lean + math.cos(angle)*spread, math.sin(angle)*spread, height*(.63 + .038*step))
+            self.beam((0, 0, height*(.38+.035*step)), end, radius*.34, radius*.08, bark)
+            self.organic(end, (crown*.51, crown*.53, height*(.145+.009*step)), leaf)
+        self.combine(name)
+
+    def bush(self, name, width, height):
+        self.surface(name)
+        for step in range(6):
+            angle = math.tau * step / 5
+            radius = width * (.29 if step < 5 else .02)
+            self.organic((math.cos(angle)*radius, math.sin(angle)*radius, height*(.45 if step < 5 else .66)),
+                         (width*.32, width*.31, height*.38), ("Hedge", "Leaf middle", "Leaf light")[step % 3])
+        self.combine(name)
+
+    def rock(self, name, size):
+        self.surface(name)
+        obj = self.organic((0, 0, size[2]*.24), size, "Stone shade")
+        obj.data.materials.append(self.materials["Stone light"])
+        for poly in obj.data.polygons:
+            poly.material_index = int(poly.center.z > 0.17 and self.random.random() < 0.56)
+        self.combine(name)
+
+    def grass(self, name, count, width, height, material):
+        self.surface(name)
+        vertices, faces = [], []
+        for _ in range(count):
+            x, y = [self.random.uniform(-width, width) for _ in range(2)]
+            angle = self.random.uniform(0, math.tau)
+            w = width * self.random.uniform(.02, .07)
+            dx, dy = w * math.cos(angle), w * math.sin(angle)
+            h = height * self.random.uniform(.35, 1)
+            base = len(vertices)
+            vertices.extend(((x-dx, y-dy, -.025), (x+dx, y+dy, -.025), (x-dy*3, y+dx*3, h)))
+            faces.extend(((base, base+1, base+2), (base, base+2, base+1)))
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(vertices, [], faces)
+        mesh.materials.append(self.materials[material])
+        self.collection.objects.link(bpy.data.objects.new(name, mesh))
+
+    def fence(self, name, close=False, gate=False):
+        self.surface(name)
+        for i in (-1, 1):
+            self.board("Post", "Dark timber", (1.36*i, 0, .64), (.16, .17, 1.4))
+        if close:
+            for index in range(11):
+                self.board("Pale", ("Oak", "Weathered wood")[index % 2], ((index-5)*.23, .032, .57),
+                           (.185, .085, 1.09+(index % 3)*.025))
+        else:
+            for index in range(2 if gate else 3):
+                self.board("Rail", ("Oak", "Weathered wood")[index % 2],
+                           (0, -.045, .33+.32*index), (2.46, .13, .126))
+            if gate:
+                self.board("Brace", "Dark timber", (0, -.115, .51), (2.36, .076, .115), -.25)
+
+    def shed(self):
+        self.surface("FieldShed")
+        for side in (-1, 1):
+            self.board("Wall side", "Weathered wood", (side*1.32, 0, 1.01), (.13, 2.9, 2.02))
+            self.board("Roof half", "Roof", (side*.74, 0, 2.28), (1.70, 3.28, .12), side*.34)
+        self.board("Wall rear", "Oak", (0, 1.44, 1.01), (2.58, .13, 2.02))
+        for side in (-1, 1):
+            self.board("Wall front", "Oak", (side*.92, -1.44, 1.01), (.76, .13, 2.02))
+            self.board("Door", "Dark timber", (side*.29, -1.48, .90), (.54, .10, 1.77))
+        self.board("Lintel", "Limewash", (0, -1.45, 1.94), (1.19, .14, .17))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.system = 'METRIC'
+    kit = Kit()
+    kit.tree("YoungBirch", 4.5, .13, 1.37, "Pale bark", .25)
+    kit.tree("FieldElm", 6.4, .25, 2.12, "Bark", -.32)
+    kit.tree("OldOak", 8.5, .46, 3.05, "Bark", .20)
+    kit.bush("Hawthorn", 1.65, 1.29)
+    kit.bush("LowScrub", 1.31, .68)
+    kit.rock("Flint", (.41, .34, .32))
+    kit.rock("Boulder", (1.24, .91, 1.10))
+    kit.rock("SplitStone", (.83, .65, .59))
+    kit.grass("MeadowTuft", 22, .35, .43, "Meadow")
+    kit.grass("DryTuft", 16, .28, .35, "Dry grass")
+    kit.fence("RailFence")
+    kit.fence("PaleFence", close=True)
+    kit.fence("FieldGate", gate=True)
+    kit.shed()
+    source = args.root / "art-source/proving-ground"
+    export = args.root / "Assets/Penetration/Art/Countryside/Models"
+    source.mkdir(parents=True, exist_ok=True)
+    export.mkdir(parents=True, exist_ok=True)
+    for collection in bpy.context.scene.collection.children:
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in collection.objects:
+            obj.select_set(True)
+        bpy.ops.export_scene.fbx(filepath=str(export / (collection.name + ".fbx")), use_selection=True,
+                                 object_types={'MESH'}, axis_forward='Z', axis_up='Y', apply_unit_scale=True,
+                                 add_leaf_bones=False, bake_anim=False, path_mode='STRIP')
+        print(f"{collection.name}: {len(collection.objects)} meshes")
+    for index, collection in enumerate(bpy.context.scene.collection.children):
+        row, column = divmod(index, 5)
+        for obj in collection.objects:
+            obj.location.x += 8 * column
+            obj.location.y += 8 * row
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(source / "countryside.blend"))
+
+
+if __name__ == "__main__":
+    main()

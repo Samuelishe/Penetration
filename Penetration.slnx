@@ -2,6 +2,9 @@
   <Configurations>
     <BuildType Name="Debug" />
   </Configurations>
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Penetration.EditModeTests.csproj" />
+  <Project Path="Penetration.PlayModeTests.csproj" />
+  <Project Path="Penetration.Vehicle.csproj" />
 </Solution>

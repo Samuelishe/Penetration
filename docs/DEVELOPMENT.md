@@ -10,10 +10,10 @@
 
 ## R0-BOOTSTRAP
 
-1. Проверить AGENTS, PROJECT_STATE, INDEX, корень и Git. Сохранить существующие файлы и индекс. Remote создаётся по разрешению владельца.
-2. Проверить редактор, Windows build support и доступ к лицензии по ENVIRONMENT. Создать Unity URP-проект штатным шаблоном. При переносе из временной папки проверить конфликты в `Assets`, `Packages` и `ProjectSettings`.
-3. Закрепить `ProjectVersion.txt`, manifest и lock. Сохранить `ProvingGround` с камерой, светом и площадкой. Хранить Unity YAML и `.meta` в Git.
-4. Запустить импорт, тест, Windows x64 build и визуальный smoke. Зафиксировать exit code, файлы Player и логи. Недоступную проверку отметить BLOCKED с причиной. Обновить PROJECT_STATE, FILE_INDEX, TEST_EXECUTION и WORK_LOG. Локальный checkpoint относится к принятому этапу.
+1. Проверить AGENTS, PROJECT_STATE, INDEX и Git. Сохранить файлы и индекс владельца. Remote создаётся по разрешению.
+2. Проверить Unity, Windows build support и лицензию по ENVIRONMENT. Создать URP-проект из штатного шаблона и проверить конфликты при переносе `Assets`, `Packages` и `ProjectSettings`.
+3. Закрепить `ProjectVersion.txt`, manifest и lock, сохранить ProvingGround и добавить Unity YAML и `.meta` в Git.
+4. Выполнить импорт, тесты, сборку x64 и оконный smoke. Сохранить выходные файлы и коды, обновить PROJECT_STATE, FILE_INDEX, TEST_EXECUTION и WORK_LOG. Недоступные проверки отметить BLOCKED с причиной.
 
 ### Локальные команды Unity
 
@@ -26,18 +26,20 @@ pwsh -NoProfile -File eng/unity.ps1 -Action Build
 pwsh -NoProfile -File eng/smoke.ps1 -Player '<путь к Penetration.exe из вывода Build>'
 ```
 
-Скрипт читает `ProjectSettings/ProjectVersion.txt` и ищет `Unity.exe` в стандартном каталоге Hub. Для другого каталога передать `-UnityEditor` либо задать `PENETRATION_UNITY_EDITOR`. По умолчанию два рабочих потока Jobs и таймаут 20 минут на вызов. Каждый запуск пишет `Editor.log` в отдельный каталог `out/<Action>/`. `EditMode` требует отчёт с пройденными тестами. `Build` проверяет `Penetration.exe`, `UnityPlayer.dll` и данные Player. Фактическая готовность маршрутов указана в TEST_EXECUTION.
+Скрипт ищет редактор версии из `ProjectVersion.txt` в каталоге Hub. Для другого пути передать `-UnityEditor` или `PENETRATION_UNITY_EDITOR`. По умолчанию два потока Jobs и таймаут 20 минут. Логи и отчёты пишутся в `out/<Action>/`. Build проверяет EXE, UnityPlayer.dll и данные Player.
 
 Smoke открывает окно 840 × 480, сохраняет кадр и лог в `out/Smoke/` и проверяет завершение в пределах 45 секунд. Кадр требуется просмотреть.
 
 ### Rider
 
-`pwsh -NoProfile -File eng/unity.ps1 -Action SyncRider` вызывает генератор Unity Rider Editor. В Rider открывать `Penetration.sln` с проектами Unity. Открытый при bootstrap `Penetration.slnx` локально обновлён из этого решения. `.sln`, `.slnx` и `.csproj` генерируются для рабочей копии. [Подключение Unity к Rider](https://www.jetbrains.com/help/rider/Unity.html)
+`pwsh -NoProfile -File eng/unity.ps1 -Action SyncRider` вызывает генератор Unity Rider Editor. Открыть `Penetration.slnx` или сгенерированный `Penetration.sln`. После изменений набора проектов обновить общую `.slnx` из сгенерированной `.sln`. [Подключение Unity к Rider](https://www.jetbrains.com/help/rider/Unity.html)
 
 ## Git и поставка
 
-В Git входят `.meta`, manifest и lock, ProjectSettings, код, документация и исходные ассеты. Кэши, локальные решения, результаты сборки и временные рендеры закрывает `.gitignore`.
+В Git входят `.meta`, manifest и lock, ProjectSettings, код, документация, исходные ассеты и `Penetration.slnx`. `.gitignore` исключает локальные `.csproj` и `.sln`, кэши, сборки и временные рендеры.
 
-В новой копии выполнить `git lfs install --local`. Для материализации указателей выполнить `git lfs pull`. Форматы определены в `.gitattributes` и ASSET_PIPELINE. При добавлении проверить `git lfs status` и указатели через `git lfs fsck --pointers` после фиксации. Перед подключением remote проверить LFS и квоту хостинга. В текущем репозитории remote отсутствует. Переписывание опубликованной истории согласуется отдельно. [Руководство Git LFS](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs.adoc)
+В новом клоне выполнить `git lfs install --local` и `git lfs pull`. Форматы определены в `.gitattributes` и ASSET_PIPELINE. Проверить `git lfs status` и после фиксации `git lfs fsck --pointers`. Переписывание опубликованной истории согласуется отдельно. [Руководство Git LFS](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs.adoc)
+
+Восстановление Git LFS из origin проверено отдельным клоном. Новые FBX, BLEND и бинарный TerrainData R1 сверены через отдельный индекс. Лог `out/evidence/r1/lfs-verification.log`.
 
 Поставка позже: standalone Windows x64, ZIP **всего нужного набора** Unity Player, не только exe, локальные сохранения через runtime path, THIRD_PARTY атрибуции. Проверить упаковку из чистого каталога, старт/выход. Изменение движка и пакетов — отдельный проверяемый checkpoint, не обновлять автоматически всякий раз при запуске.

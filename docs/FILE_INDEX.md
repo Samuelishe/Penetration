@@ -30,12 +30,19 @@
 - `Assets/Penetration/Art/Vehicles/RenaultFT/` — импортированный FBX и девять материалов URP. `Assets/Penetration/Prefabs/Vehicles/RenaultFT.prefab` — префаб, экземпляр которого установлен на ProvingGround.
 - `.gitattributes` — правила Git LFS для художественных бинарников. `.gitignore` — правила кэшей, сборок, временных рендеров и файлов IDE.
 
+## Есть в R1
+
+- `Assets/Penetration/Scripts/Vehicle/` — команда гусениц, профиль SI, решатель, водитель, орбитальная камера, окружение и Player smoke.
+- `Assets/Penetration/Data/RenaultFTPhysics.asset` — физическая конфигурация Renault FT.
+- `Assets/Penetration/Art/ProvingGround/` — контрольные участки, `Assets/Penetration/Art/Countryside/` — игровой ландшафт и FBX, `Assets/Penetration/Prefabs/Environment/` — библиотека окружения.
+- `Assets/Penetration/Editor/CountrysideAuthoring.cs` собирает библиотеку и местность в Unity. [Исходники сельского окружения](../art-source/proving-ground/README.md)
+- `Assets/Penetration/Tests/PlayMode/`, `eng/r1-smoke.ps1`, `Penetration.slnx` — испытания, Windows smoke и решение Rider.
+
 ## План, не утверждение существования
 
 | Область | Предполагаемый путь |
 |---|---|
-| Данные | Assets/Penetration/Data/ |
-| UI и редакторские инструменты | Assets/Penetration/UI/, Editor/ |
+| UI | Assets/Penetration/UI/ |
 | Внешние ассеты | отдельные папки по происхождению/Package Manager |
 | Сборки, evidence | out/, TestResults/ (ignored) |
 

@@ -1,0 +1,5 @@
+{
+  "name": "Penetration.Vehicle",
+  "rootNamespace": "Penetration.Vehicle",
+  "references": ["Unity.InputSystem"]
+}

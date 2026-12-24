@@ -1,0 +1,6 @@
+{
+  "name": "Penetration.PlayModeTests",
+  "rootNamespace": "Penetration.Tests",
+  "references": ["Penetration.Vehicle"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

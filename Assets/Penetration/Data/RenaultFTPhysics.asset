@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a9b7e6f1551a4948a471d47b3c436ce, type: 3}
+  m_Name: RenaultFTPhysics
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Vehicle.TrackedVehicleProfile
+  mass: 6700
+  centerOfMass: {x: 0, y: 0.89, z: -0.06}
+  halfTrackGauge: 0.7
+  mountHeight: 0.63
+  stationOffsets:
+  - -1.34
+  - -0.67
+  - 0
+  - 0.67
+  - 1.34
+  rayLength: 0.88
+  travel: 0.44
+  spring: 30000
+  damper: 4200
+  forwardSpeed: 3.2
+  reverseSpeed: 1.85
+  trackForce: 12000
+  longitudinalGrip: 0.84
+  lateralGrip: 0.6
+  rollingResistance: 0.035

@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Import', 'EditMode', 'Build', 'SyncRider')]
+    [ValidateSet('Import', 'EditMode', 'PlayMode', 'Build', 'SyncRider')]
     [string]$Action,
 
     [string]$UnityEditor = $env:PENETRATION_UNITY_EDITOR,
@@ -40,7 +40,7 @@ if ($reportedVersion -match '^\d+\.\d+\.\d+[a-z]\d+' -and $Matches[0] -ne $versi
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $runDirectory = New-Item -ItemType Directory -Path (Join-Path $projectRoot "out/$Action/$timestamp-$PID")
 $editorLog = Join-Path $runDirectory.FullName 'Editor.log'
-$testResults = Join-Path $runDirectory.FullName 'EditMode.xml'
+$testResults = Join-Path $runDirectory.FullName "$Action.xml"
 $player = Join-Path $runDirectory.FullName 'Penetration.exe'
 $unityArguments = @(
     '-batchmode', '-nographics', '-projectPath', "`"$projectRoot`"",
@@ -49,7 +49,7 @@ $unityArguments = @(
 
 switch ($Action) {
     'Import' { $unityArguments += '-quit' }
-    'EditMode' { $unityArguments += @('-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$testResults`"") }
+    { $_ -in 'EditMode', 'PlayMode' } { $unityArguments += @('-runTests', '-testPlatform', $Action, '-testResults', "`"$testResults`"") }
     'Build' { $unityArguments += @('-quit', '-standaloneBuildSubtarget', 'Player', '-buildWindows64Player', "`"$player`"") }
     'SyncRider' { $unityArguments += @('-quit', '-executeMethod', 'Packages.Rider.Editor.RiderScriptEditor.SyncSolution') }
 }
@@ -77,14 +77,14 @@ if (-not (Test-Path -LiteralPath $editorLog -PathType Leaf)) {
 }
 
 switch ($Action) {
-    'EditMode' {
+    { $_ -in 'EditMode', 'PlayMode' } {
         if (-not (Test-Path -LiteralPath $testResults -PathType Leaf)) {
             throw "Unity завершился без отчёта $testResults."
         }
         [xml]$report = Get-Content -LiteralPath $testResults -Raw
         $testRun = $report.'test-run'
         if ($testRun.result -cne 'Passed' -or [int]$testRun.passed -lt 1) {
-            throw "Нет успешного прогона EditMode. Отчёт: $testResults"
+            throw "Нет успешного прогона $Action. Отчёт: $testResults"
         }
         Write-Host "Пройдено $($testRun.passed) тестов. Отчёт: $testResults"
     }

@@ -32,19 +32,17 @@
       "id": "physics-focused",
       "context_route": "physics",
       "tier": "F",
-      "status": "PLANNED",
-      "command": null,
-      "expected_evidence": "Модель контактов/сил, границы параметров; точные EditMode фильтры после появления tests",
-      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode"],
+      "expected_evidence": "EditMode.xml и Editor.log, раздельные команды гусениц и возможность загрузки сцены"
     },
     {
       "id": "physics-playmode",
       "context_route": "physics",
       "tier": "A",
-      "status": "PLANNED",
-      "command": null,
-      "expected_evidence": "Реальная сцена полигона, проходимость и управление; PlayMode и Player smoke",
-      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+      "status": "READY",
+      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "PlayMode"],
+      "expected_evidence": "PlayMode.xml, строки R1 physics в Editor.log: PhysX, оба ритма кадров, местность, коллизии и восстановление. После Build передать EXE в eng/r1-smoke.ps1 -Player."
     },
     {
       "id": "combat-focused",

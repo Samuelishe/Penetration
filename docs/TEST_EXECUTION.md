@@ -16,18 +16,24 @@ F — focused: минимальный целевой тест/статическ
 
 ### Проверка R0 от 24.12.2026
 
-Unity 6000.7.1f1 и Player 0.1.0.0000. Вызовы `eng/unity.ps1 -Action Import`, `EditMode` и `Build` завершились кодом 0. EditMode — 1 успешный тест. Сводные логи лежат в `out/evidence/bootstrap/r0-*.log`.
-
-Сборка `out/Build/20261224-152250-695-1400/Penetration.exe` проверена как x64 (PE `0x8664`). `eng/smoke.ps1 -Player` для этой сборки завершился кодом 0. Кадр ProvingGround 840 × 480 отрисован в окне через Direct3D 11 и просмотрен. `Player.log` и `ProvingGround.png` лежат в `out/Smoke/20261224-153046-811-19768/`.
+Unity 6000.7.1f1, Player 0.1.0.0000. Import, EditMode (1 тест), x64 Build и оконный smoke Direct3D 11 прошли. Логи в `out/evidence/bootstrap/r0-*.log`. Сборка `out/Build/20261224-152250-695-1400/`, кадр 840 × 480 и лог Player в `out/Smoke/20261224-153046-811-19768/`.
 
 ### Интеграция Renault FT и репозиторий
 
-Импорт префаба, EditMode (1 тест), сборка и запуск Player прошли с кодом 0. Танк виден на кадре `out/Smoke/20261224-154030-671-18380/ProvingGround.png`. Сборка `out/Build/20261224-153939-417-4180/Penetration.exe`. Проверки Blender и Unity, канонические указатели и восстановление Git LFS зафиксированы в `out/evidence/renault-ft/`. В `out/evidence/bootstrap/rider-sync.log` успешная генерация решения Unity с двумя проектами C#.
+Импорт Renault FT, EditMode, сборка и smoke прошли. Сборка `out/Build/20261224-153939-417-4180/`, кадр `out/Smoke/20261224-154030-671-18380/ProvingGround.png`. Логи Blender, Unity и LFS в `out/evidence/renault-ft/`, генерация Rider в `out/evidence/bootstrap/rider-sync.log`.
+
+### Проверка R1
+
+Запустить `eng/unity.ps1` с действиями `EditMode`, `PlayMode`, `Build`. Затем выполнить `eng/r1-smoke.ps1 -Player <EXE>` на рабочем столе Windows.
+
+24.12.2026 прошли 7 EditMode и 21 PlayMode тест. Отчёты в `out/EditMode/20261224-163942-012-17000/` и `out/PlayMode/20261224-163856-698-9992/`, измерения в `out/evidence/r1/physics-summary.txt`.
+
+Windows x64 Player 0.2.0.0000 из `out/Build/20261224-164010-697-17468/Penetration.exe` прошёл smoke Direct3D 11, включая ввод, фокус и сброс. Измерено 44,9 кадра/с, p95 22,49 мс на Intel Iris Xe при 1280 × 720 и лимите 45. Замеры, лог и 10 PNG в `out/R1Player/20261224-164100-174-3620/`. HEAD `f4143cb` плюс рабочие изменения R1.
 
 ## Что тестировать
 
 - Bootstrap: корректная импортируемая сцена, build Windows x64, Player запускается и выходит; если среда без окна, отдельно BLOCKED visual smoke.
-- Physics: покой, движения, склон/контакт/переворот, различия двух configurations, стабильность при разном render FPS.
+- Physics: покой, движение, торможение, уклоны, контакт и переворот, две конфигурации, разные FPS, холм и объезд, твёрдые препятствия, фрагменты, камера и сброс.
 - Combat: сведение/разброс, HP, ammo limits, cooldown, repair transitions, защита игрока от частых катастрофических повреждений; PlayMode попадание по мишени.
 - Visibility: скрытие Renderers, сохранение физики, повторный засвет, отсутствие выдачи скрытых координат AI.
 - AI/battle: автономное движение и восстановление, 1+4 против 5, завершение по условиям, spectate, расчётный итог без дубля, respawn только если режим.

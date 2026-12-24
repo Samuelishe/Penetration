@@ -17,6 +17,7 @@
 *.csproj
 *.sln
 *.slnx
+!/Penetration.slnx
 *.user
 *.userprefs
 *.pdb
