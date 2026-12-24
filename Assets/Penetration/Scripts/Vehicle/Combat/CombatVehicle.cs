@@ -31,6 +31,9 @@ namespace Penetration.Combat
         public bool CanFire => !Damage.IsDestroyed && Damage.Condition(ModuleId.Gun) != ModuleCondition.Disabled;
         public float RepairNormalized => Damage.RepairRemaining / profile.RepairCooldown;
         public bool IsDestroyed => Damage != null && Damage.IsDestroyed;
+        internal bool BattleVisible { get; private set; } = true;
+        internal Vector3 PhysicsPosition => body != null ? body.position : transform.position;
+        internal Quaternion PhysicsRotation => body != null ? body.rotation : transform.rotation;
 
         public void Configure(TankCombatProfile data, GunMount gunMount, string displayName)
         {
@@ -59,15 +62,24 @@ namespace Penetration.Combat
         {
             // Широкие оболочки R3 могут быть впереди точного коллайдера детали.
             return weakSpotsByProxy.TryGetValue(proxy, out var weakSpot) &&
-                weakSpot.Raycast(ray, out _, proxyDistance + .95f);
+                   weakSpot.Raycast(ray, out _, proxyDistance + .95f);
         }
 
         public void Attach(CombatWorld world) => World = world;
 
+        internal void SetBattleVisible(bool visible)
+        {
+            if (BattleVisible == visible) return;
+            BattleVisible = visible;
+            foreach (var renderer in renders)
+                renderer.forceRenderingOff = !visible;
+            World?.SetActorVisible(this, visible);
+        }
+
         private void Update()
         {
             Advance(Time.deltaTime);
-            if (!IsDestroyed || World == null) return;
+            if (!IsDestroyed || !BattleVisible || World == null) return;
             smokeTimer -= Time.deltaTime;
             if (smokeTimer > 0f || Time.deltaTime <= 0f) return;
             smokeTimer = .42f;
@@ -150,7 +162,7 @@ namespace Penetration.Combat
                 if (renderer is MeshRenderer)
                     renderer.SetPropertyBlock(burn);
             mount?.SetRecoilAppearance(burn);
-            World?.WreckSmoke(transform.position + transform.up * 1.4f);
+            if (BattleVisible) World?.WreckSmoke(transform.position + transform.up * 1.4f);
         }
 
         public void ResetCombat()
@@ -172,7 +184,8 @@ namespace Penetration.Combat
 
         public Impact Receive(Shot shot, CombatHitZone zone, Vector3 normal)
         {
-            var result = Damage.Apply(shot, zone.ProtectionAt(normal), Vector3.Dot(-shot.Direction, normal), zone.Module);
+            var result = Damage.Apply(shot, zone.ProtectionAt(normal), Vector3.Dot(-shot.Direction, normal),
+                zone.Module);
             return new Impact(result.Outcome, result.Damage, result.Module, result.ModuleState, this);
         }
 

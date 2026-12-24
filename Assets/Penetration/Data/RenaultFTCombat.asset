@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.TankCombatProfile
   Id: renault-ft.girod.sa18
   MainWeapon: {fileID: 11400000, guid: a3d6c276bd7c7fa4d8a13b784e3805c7, type: 2}
-  Health: 280
+  Health: 500
   AutomaticRepair: 4.5
   RepairCooldown: 9
   DamagedEngine: 0.62
   DisabledEngine: 0.22
   DamagedTrack: 0.57
   DamagedTraverse: 0.48
+  TacticalHullArmor: {x: 49, y: 34, z: 21}

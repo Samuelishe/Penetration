@@ -17,7 +17,14 @@
       "context_route": "bootstrap",
       "tier": "A",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "EditMode"
+      ],
       "expected_evidence": "EditMode.xml, Editor.log, код выхода и как минимум один пройденный тест стартовой сцены"
     },
     {
@@ -25,7 +32,14 @@
       "context_route": "bootstrap",
       "tier": "M",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "Build"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "Build"
+      ],
       "expected_evidence": "Editor.log, код выхода, Windows x64 EXE, UnityPlayer.dll и Data. Для Player smoke передать полученный EXE скрипту eng/smoke.ps1."
     },
     {
@@ -33,7 +47,14 @@
       "context_route": "physics",
       "tier": "F",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "EditMode"
+      ],
       "expected_evidence": "EditMode.xml и Editor.log, раздельные команды гусениц и возможность загрузки сцены"
     },
     {
@@ -41,7 +62,14 @@
       "context_route": "physics",
       "tier": "A",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "PlayMode"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "PlayMode"
+      ],
       "expected_evidence": "PlayMode.xml, строки R1 physics в Editor.log: PhysX, оба ритма кадров, местность, коллизии и восстановление. После Build передать EXE в eng/r1-smoke.ps1 -Player."
     },
     {
@@ -49,7 +77,16 @@
       "context_route": "combat",
       "tier": "F",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "EditMode", "-TestFilter", "Penetration.Tests.(CombatRulesTests|SA18AccuracyTests)"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "EditMode",
+        "-TestFilter",
+        "Penetration.Tests.(CombatRulesTests|SA18AccuracyTests)"
+      ],
       "expected_evidence": "EditMode.xml и Editor.log; здоровье, боекомплект, разброс, перезарядка и ремонт"
     },
     {
@@ -57,7 +94,16 @@
       "context_route": "combat",
       "tier": "A",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/unity.ps1", "-Action", "PlayMode", "-TestFilter", "Penetration.Tests.R3CombatTests"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "PlayMode",
+        "-TestFilter",
+        "Penetration.Tests.R3CombatTests"
+      ],
       "expected_evidence": "PlayMode.xml и Editor.log; реальные зоны, баллистика, границы наведения, оптика и регрессии физики"
     },
     {
@@ -65,7 +111,15 @@
       "context_route": "combat",
       "tier": "M",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/r3-smoke.ps1", "-Player", "<EXE>", "-CombatOnly"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/r3-smoke.ps1",
+        "-Player",
+        "<EXE>",
+        "-CombatOnly"
+      ],
       "expected_evidence": "Нативный ввод в обычной камере и оптике, боевая серия, ремонт, настройки, измерения и кадры"
     },
     {
@@ -73,17 +127,48 @@
       "context_route": "combat",
       "tier": "M",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/r3-impact-review.ps1", "-Player", "<EXE>"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/r3-impact-review.ps1",
+        "-Player",
+        "<EXE>"
+      ],
       "expected_evidence": "Крупные планы боевых следов, поворот башни, ремонт, движение, уничтожение и сброс в Windows Player"
     },
     {
       "id": "visibility-ai",
       "context_route": "ai",
       "tier": "A",
-      "status": "PLANNED",
-      "command": null,
-      "expected_evidence": "Засвет/скрытие, физический водитель, recovery, отсутствие скрытых знаний",
-      "activation": "После реальных исходников/тестов и подтверждённой исполняемой команды Unity. Не считать runnable до обновления реестра."
+      "status": "READY",
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/unity.ps1",
+        "-Action",
+        "PlayMode",
+        "-TestFilter",
+        "Penetration.Tests.R4DuelTests"
+      ],
+      "expected_evidence": "Засвет и память, физический проезд, Utility AI, восстановление и результаты боя."
+    },
+    {
+      "id": "r4-player",
+      "context_route": "ai",
+      "tier": "M",
+      "status": "READY",
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/r4-smoke.ps1",
+        "-Player",
+        "<EXE>"
+      ],
+      "expected_evidence": "Сцена Duel, первоначальное скрытие, движение и первый выстрел бота, журнал и кадры Windows Player.",
+      "activation": "Интерактивный рабочий стол Windows и собранный Player R4."
     },
     {
       "id": "battle-smoke",
@@ -108,7 +193,15 @@
       "context_route": "assets",
       "tier": "M",
       "status": "READY",
-      "command": ["pwsh", "-NoProfile", "-File", "eng/r1-smoke.ps1", "-Player", "<EXE>", "-R2"],
+      "command": [
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "eng/r1-smoke.ps1",
+        "-Player",
+        "<EXE>",
+        "-R2"
+      ],
       "expected_evidence": "Нативные клавиши и мышь в Windows Player, режимы экрана, ходовая, окраски, кадры и замер 1440p",
       "activation": "Windows с интерактивным рабочим столом и собранным Player."
     },

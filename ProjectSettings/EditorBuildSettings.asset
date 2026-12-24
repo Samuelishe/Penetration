@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Penetration/Scenes/ProvingGround.unity
     guid: 024a8389c4fd9ab4ead91dba5b2853b7
+  - enabled: 1
+    path: Assets/Penetration/Scenes/Duel.unity
+    guid: 1655857cfc5581e4c9d9b32487e2247f
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

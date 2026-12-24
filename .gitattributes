@@ -8,3 +8,4 @@
 Assets/Penetration/Art/Vehicles/RenaultFT/Textures/*.png filter=lfs diff=lfs merge=lfs -text
 # Unity serializes TerrainData in binary even with Force Text enabled.
 /Assets/Penetration/Art/Countryside/Terrain/ProvingGroundTerrain.asset filter=lfs diff=lfs merge=lfs -text
+/Assets/Penetration/Art/Countryside/Terrain/DuelTerrain.asset filter=lfs diff=lfs merge=lfs -text

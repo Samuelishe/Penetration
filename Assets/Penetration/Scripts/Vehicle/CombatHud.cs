@@ -7,7 +7,9 @@ namespace Penetration.Vehicle
     [DefaultExecutionOrder(70), DisallowMultipleComponent]
     public sealed class CombatHud : MonoBehaviour
     {
-        private static readonly string[] ModuleNames = { "Двигатель", "Левая гусеница", "Правая гусеница", "Орудие", "Поворот башни" };
+        private static readonly string[] ModuleNames =
+            { "Двигатель", "Левая гусеница", "Правая гусеница", "Орудие", "Поворот башни" };
+
         private ProvingGroundDriver driver;
         private PanelSettings panel;
         private VisualElement root, canvas, reloadBar, healthBar;
@@ -23,6 +25,7 @@ namespace Penetration.Vehicle
                 enabled = false;
                 return;
             }
+
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             panel.sortingOrder = -10;
@@ -31,7 +34,8 @@ namespace Penetration.Vehicle
             document.panelSettings = panel;
             root = document.rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
-            root.style.unityFontDefinition = FontDefinition.FromFont(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+            root.style.unityFontDefinition =
+                FontDefinition.FromFont(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             var style = Resources.Load<StyleSheet>("R3Hud");
             if (style != null) root.styleSheets.Add(style);
             root.AddToClassList("combat-deck");
@@ -92,6 +96,7 @@ namespace Penetration.Vehicle
                     modules[index].style.display = DisplayStyle.None;
                     continue;
                 }
+
                 hasDamage = true;
                 var text = condition == ModuleCondition.Disabled
                     ? $"отказ · {actor.Damage.Recovery(id):F1} с"
@@ -101,32 +106,62 @@ namespace Penetration.Vehicle
                 modules[index].EnableInClassList("combat-alert", condition == ModuleCondition.Disabled);
                 modules[index].EnableInClassList("combat-caution", condition == ModuleCondition.Damaged);
             }
+
             moduleSummary.text = hasDamage ? "Повреждения" : "Модули исправны";
 
             var state = actor.Weapon;
-            weapon.text = actor.IsDestroyed ? "Уничтожен" : !actor.CanFire ? "Орудие отказало" :
-                state.Reload > 0f ? $"Зарядка  {state.Reload:F1} с" : state.Remaining == 0 ? "Слот пуст" : "Готово";
+            weapon.text = actor.IsDestroyed ? "Уничтожен" :
+                !actor.CanFire ? "Орудие отказало" :
+                state.Reload > 0f ? $"Зарядка  {state.Reload:F1} с" :
+                state.Remaining == 0 ? "Слот пуст" : "Готово";
             weapon.EnableInClassList("combat-ready", actor.CanFire && state.Loaded);
-            reloadBar.style.width = Length.Percent(state.Reload <= 0f ? (state.Remaining > 0 ? 100 : 0) :
-                100f * (1f - state.Reload / state.ReloadDuration));
+            reloadBar.style.width = Length.Percent(state.Reload <= 0f
+                ? (state.Remaining > 0 ? 100 : 0)
+                : 100f * (1f - state.Reload / state.ReloadDuration));
             for (var index = 0; index < ammo.Length; index++)
             {
-                ammo[index].text = $"{index + 1}   {actor.Profile.MainWeapon.Slot(index).Label}     {state.Count(index)} шт.";
+                ammo[index].text =
+                    $"{index + 1}   {actor.Profile.MainWeapon.Slot(index).Label}     {state.Count(index)} шт.";
                 ammo[index].EnableInClassList("combat-ammo-selected", index == state.Selected);
             }
+
             repair.text = Time.time < actor.RepairedUntil ? "Модули отремонтированы" :
                 actor.Damage.RepairRemaining > 0f ? $"4 · ремкомплект  {actor.Damage.RepairRemaining:F1} с" :
                 "4 · ремкомплект готов";
 
             var observed = driver.ObservedTarget;
-            target.text = observed == null ? "" : $"{observed.Label}   {observed.Damage.Health} / {observed.Damage.Maximum} HP";
+            target.text = observed == null
+                ? ""
+                : $"{observed.Label}   {observed.Damage.Health} / {observed.Damage.Maximum} HP";
             scope.text = driver.Orbit.IsScoped ? $"ОПТИКА  {driver.Orbit.ScopeMagnification:F1}×" : "";
-            feedback.text = Time.time < actor.FeedbackUntil ? Result(actor.LastImpact, actor.LastZone)
-                : driver.CoverBetweenGunAndTarget ? "Препятствие перед стволом" :
-                actor.Mount.AtLimit ? "Цель за пределом наведения" : "";
-            hint.text = driver.Range.AtServicePad && !driver.Range.ExerciseUsed ? "T · учебное повреждение" :
-                "Колесо · оптика    R · сброс";
-            dead.text = actor.IsDestroyed ? "Танк уничтожен  ·  R — сброс" : "";
+            feedback.text = Time.time < actor.FeedbackUntil
+                ? actor.LastImpact.Victim is { BattleVisible: false }
+                    ? "Попадание вслепую"
+                    : Result(actor.LastImpact, actor.LastZone)
+                : driver.CoverBetweenGunAndTarget
+                    ? "Препятствие перед стволом"
+                    : actor.Mount.AtLimit
+                        ? "Цель за пределом наведения"
+                        : "";
+            if (driver.Duel != null)
+            {
+                hint.text = "R · новый бой    F2 · полигон";
+                dead.text = driver.Duel.Outcome switch
+                {
+                    DuelMatch.Result.Victory => "Победа  ·  R — новый бой",
+                    DuelMatch.Result.Defeat => "Поражение  ·  R — новый бой",
+                    DuelMatch.Result.Draw => "Ничья  ·  R — новый бой",
+                    _ => ""
+                };
+            }
+            else
+            {
+                hint.text = driver.Range.AtServicePad && !driver.Range.ExerciseUsed
+                    ? "T · учебное повреждение"
+                    : "R · сброс    F2 · бой 1×1";
+                dead.text = actor.IsDestroyed ? "Танк уничтожен  ·  R — сброс" : "";
+            }
+
             SetLabelVisibility(target);
             SetLabelVisibility(scope);
             SetLabelVisibility(feedback);
@@ -138,7 +173,7 @@ namespace Penetration.Vehicle
 
         private void Reticle(MeshGenerationContext context)
         {
-            if (driver.Combat.IsDestroyed) return;
+            if (driver.Combat.IsDestroyed || driver.BattleEnded) return;
             var size = canvas.layout.size;
             if (size.x < 20f || size.y < 20f) return;
             var camera = driver.Orbit.Lens;
@@ -158,7 +193,7 @@ namespace Penetration.Vehicle
             var point = new Vector2(view.x * size.x, (1f - view.y) * size.y);
             if (view.z <= 0f) point = center + (center - point).normalized * size.y;
             var onScreen = view.z > .08f && point.x > 10 && point.x < size.x - 10 &&
-                point.y > 10 && point.y < size.y - 10;
+                           point.y > 10 && point.y < size.y - 10;
             point.x = Mathf.Clamp(point.x, 11f, size.x - 11f);
             point.y = Mathf.Clamp(point.y, 11f, size.y - 11f);
 
@@ -214,6 +249,7 @@ namespace Penetration.Vehicle
                 if (index == 0) paint.MoveTo(point);
                 else paint.LineTo(point);
             }
+
             paint.ClosePath();
             paint.Stroke();
         }
@@ -229,7 +265,9 @@ namespace Penetration.Vehicle
         private static string Result(Impact hit, string zone) => hit.Outcome switch
         {
             HitOutcome.Penetration => $"+{hit.Damage} урона · {zone}" +
-                (hit.Module == ModuleId.None ? "" : hit.ModuleState == ModuleCondition.Disabled ? " · отказ модуля" : " · модуль повреждён"),
+                                      (hit.Module == ModuleId.None ? "" :
+                                          hit.ModuleState == ModuleCondition.Disabled ? " · отказ модуля" :
+                                          " · модуль повреждён"),
             HitOutcome.Destroyed => "Цель уничтожена",
             HitOutcome.Ricochet => $"Рикошет · {zone}",
             HitOutcome.Blocked => $"Непробитие · {zone}",

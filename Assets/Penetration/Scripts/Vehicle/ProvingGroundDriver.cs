@@ -1,6 +1,7 @@
 using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace Penetration.Vehicle
 {
@@ -15,11 +16,13 @@ namespace Penetration.Vehicle
         [SerializeField] private OrbitCamera orbit;
         [SerializeField] private ProvingGroundEnvironment environment;
         [SerializeField] private ProvingGroundRange combatRange;
+        [SerializeField] private DuelMatch duel;
 
         private InputActionMap actions;
         private InputAction move, look, zoom, reset, diagnostics, escape, capture, camouflage;
         private InputAction[] ammoSlots;
         private InputAction repair, exercise;
+        private InputAction switchScene;
         private readonly FireInterlock trigger = new();
         private bool queuedFire;
         private int queuedSlot = -1;
@@ -34,12 +37,18 @@ namespace Penetration.Vehicle
         private GUIStyle heading, text;
         private ProvingGroundGraphics graphics;
         private RenaultFTVisuals visuals;
+        private CombatVehicle observedTarget;
 
         public TrackedVehicle Vehicle => vehicle;
         public OrbitCamera Orbit => orbit;
         public ProvingGroundRange Range => combatRange;
-        public CombatVehicle Combat => combatRange == null ? null : combatRange.Player;
-        public CombatVehicle ObservedTarget { get; private set; }
+        public DuelMatch Duel => duel;
+        public CombatVehicle Combat => duel != null ? duel.Player : combatRange == null ? null : combatRange.Player;
+
+        public CombatVehicle ObservedTarget =>
+            observedTarget != null && observedTarget.BattleVisible ? observedTarget : null;
+
+        internal bool BattleEnded => duel != null && duel.Outcome != DuelMatch.Result.Active;
         internal ShotSpread AimSpread { get; private set; }
         public Vector3 ActualMarker => AimSpread.Center;
         public float MarkerTravel => AimSpread.Travel;
@@ -59,6 +68,7 @@ namespace Penetration.Vehicle
 
         public void SetEnvironment(ProvingGroundEnvironment ground) => environment = ground;
         public void SetRange(ProvingGroundRange range) => combatRange = range;
+        public void SetDuel(DuelMatch match) => duel = match;
 
         private void Awake()
         {
@@ -84,6 +94,7 @@ namespace Penetration.Vehicle
                     $"<Keyboard>/{slot + 1}");
             repair = actions.AddAction("Repair", InputActionType.Button, "<Keyboard>/4");
             exercise = actions.AddAction("Service exercise", InputActionType.Button, "<Keyboard>/t");
+            switchScene = actions.AddAction("Switch battle and range", InputActionType.Button, "<Keyboard>/f2");
         }
 
         private void OnEnable()
@@ -145,7 +156,8 @@ namespace Penetration.Vehicle
         {
             vehicle.ResetAt(startPosition, startRotation);
             visuals?.ResetMotion();
-            combatRange?.Restore();
+            if (duel != null) duel.Restart();
+            else combatRange?.Restore();
             trigger.Disarm();
             queuedFire = false;
             queuedSlot = -1;
@@ -153,6 +165,7 @@ namespace Penetration.Vehicle
                 environment.Restore();
             orbit.Recenter(startRotation.eulerAngles.y);
             aimDistance = pendingAimDistance = 0f;
+            observedTarget = null;
             ResetCount++;
             awaitNeutral = true;
             discardDelta = true;
@@ -183,6 +196,13 @@ namespace Penetration.Vehicle
             if (!HasControl)
                 return;
 
+            if (switchScene.WasPressedThisFrame())
+            {
+                var scene = duel == null ? DuelMatch.BattleScene : DuelMatch.RangeScene;
+                if (Application.CanStreamedLevelBeLoaded(scene)) SceneManager.LoadScene(scene);
+                return;
+            }
+
             if (diagnostics.WasPressedThisFrame())
                 DiagnosticsEnabled = !DiagnosticsEnabled;
             if (reset.WasPressedThisFrame())
@@ -197,46 +217,47 @@ namespace Penetration.Vehicle
             var input = move.ReadValue<Vector2>();
             if (input.sqrMagnitude < 0.001f)
                 awaitNeutral = false;
-            vehicle.SetCommand(awaitNeutral ? default : TrackCommand.FromPlayerInput(input.y, input.x));
+            vehicle.SetCommand(awaitNeutral || BattleEnded ? default : TrackCommand.FromPlayerInput(input.y, input.x));
             if (!discardDelta)
                 orbit.Look(look.ReadValue<Vector2>(), zoom.ReadValue<float>());
             discardDelta = false;
-            if (Combat == null || Combat.IsDestroyed) return;
+            if (Combat == null || Combat.IsDestroyed || BattleEnded) return;
             queuedFire = trigger.Update(capture.IsPressed(), capture.WasPressedThisFrame());
             for (var slot = 0; slot < ammoSlots.Length; slot++)
                 if (ammoSlots[slot].WasPressedThisFrame())
                     queuedSlot = slot;
             if (repair.WasPressedThisFrame()) Combat.Repair();
-            if (exercise.WasPressedThisFrame()) combatRange.ServiceExercise();
+            if (combatRange != null && exercise.WasPressedThisFrame()) combatRange.ServiceExercise();
         }
 
         private void LateUpdate()
         {
             var combat = Combat;
-            if (combat == null || !HasControl || combat.IsDestroyed) return;
+            if (combat == null || !HasControl || combat.IsDestroyed || BattleEnded) return;
             UpdateWeaponAim(orbit.Lens.ViewportPointToRay(new Vector3(.5f, .5f)), Time.deltaTime);
         }
 
         internal void UpdateWeaponAim(Ray cameraRay, float seconds)
         {
             var combat = Combat;
-            var world = combatRange.World;
+            var world = duel != null ? duel.World : combatRange.World;
             var measuredDistance = MaximumAimDistance;
-            ObservedTarget = null;
+            observedTarget = null;
             if (world.Trace(cameraRay.origin, cameraRay.direction, MaximumAimDistance, combat, out var selected,
-                    out var zone))
+                    out var zone, visibleOnly: duel != null))
             {
                 measuredDistance = selected.distance;
-                ObservedTarget = zone?.Owner;
+                observedTarget = zone?.Owner;
             }
 
             UpdateAimDistance(Mathf.Max(.15f, measuredDistance), seconds);
             var aim = cameraRay.GetPoint(aimDistance);
             AimSpread = combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), seconds, cameraRay.direction);
             var blocked = world.Predict(combat, AimSpread.Muzzle, AimSpread.Direction,
-                AimSpread.FlightTime, out _, out var travel, out var zoneHit);
+                AimSpread.FlightTime, out _, out var travel, out var zoneHit, visibleOnly: duel != null);
             CoverBetweenGunAndTarget = world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
-                AimSpread.Muzzle, AimSpread.Direction) != null || blocked && zoneHit == null && travel < MarkerTravel - .45f;
+                                           AimSpread.Muzzle, AimSpread.Direction) != null ||
+                                       blocked && zoneHit == null && travel < MarkerTravel - .45f;
         }
 
         private void UpdateAimDistance(float measured, float seconds)
@@ -342,8 +363,33 @@ namespace Penetration.Vehicle
             GUI.Label(new Rect(22, 168, 332, 18), "Опоры от кормы: ход, см  /  * буксование", text);
             DrawSupports(false, 186);
             DrawSupports(true, 205);
+            if (duel != null && duel.Bot != null)
+            {
+                var bot = duel.Bot;
+                GUI.Box(new Rect(12, 246, 352, 54), GUIContent.none);
+                GUI.Label(new Rect(22, 250, 332, 19),
+                    !duel.PlayerSight.Visible
+                        ? "ИИ · противник вне засвета"
+                        : $"ИИ · {BotActionName(bot.Plan.Action)} · маршрут {bot.RouteLegs} · выходы {bot.Recoveries}",
+                    text);
+                if (duel.PlayerSight.Visible)
+                    GUI.Label(new Rect(22, 270, 332, 19),
+                        $"Л {bot.Command.Left:+0.00;-0.00;0.00}   П {bot.Command.Right:+0.00;-0.00;0.00}   " +
+                        (duel.BotSight.Visible ? "цель видна" : "цель скрыта"), text);
+            }
+
             GUI.matrix = saved;
         }
+
+        private static string BotActionName(BotAction action) => action switch
+        {
+            BotAction.Advance => "сближение",
+            BotAction.Attack => "атака",
+            BotAction.ReloadCover => "укрытие",
+            BotAction.Flank => "обход",
+            BotAction.Retreat => "отступление",
+            _ => "поиск"
+        };
 
         private void DrawSupports(bool right, int y)
         {

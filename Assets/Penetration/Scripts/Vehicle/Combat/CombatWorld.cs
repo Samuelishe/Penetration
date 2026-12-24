@@ -36,12 +36,13 @@ namespace Penetration.Combat
         public void Launch(CombatVehicle shooter, Ammunition ammo, Vector3 muzzle, Vector3 direction)
         {
             var shot = new Shot(++nextShotId, ammo, muzzle, direction);
+            var visible = shooter == null || shooter.BattleVisible;
             shells.Add(new InFlight
             {
                 Shot = shot, Shooter = shooter, Position = muzzle, Velocity = direction * ammo.Speed,
-                Remaining = ammo.Lifetime, Trace = effects?.NewTrace(muzzle)
+                Remaining = ammo.Lifetime, Trace = visible ? effects?.NewTrace(muzzle) : null
             });
-            effects?.Muzzle(muzzle, direction);
+            if (visible) effects?.Muzzle(muzzle, direction);
         }
 
         private void FixedUpdate() => Step(Time.fixedDeltaTime);
@@ -93,12 +94,14 @@ namespace Penetration.Combat
             var data = new Shot(shell.Shot.Id, shell.Shot.Ammunition, shell.Shot.Position, direction);
             var outcome = zone != null ? zone.Owner.Receive(data, zone, hit.normal) : new Impact(HitOutcome.Terrain);
             shell.Shooter?.Report(outcome, zone == null ? null : zone.Label);
+            var victim = HitOwner(hit.collider, zone);
+            if (zone == null && victim != null && !victim.BattleVisible) return;
             decals.Add(data, outcome.Outcome, hit, zone, out var point, out var normal);
-            effects?.Hit(outcome.Outcome, point, normal);
+            if (victim == null || victim.BattleVisible) effects?.Hit(outcome.Outcome, point, normal);
         }
 
         public bool Trace(Vector3 origin, Vector3 forward, float distance, CombatVehicle self, out RaycastHit closest,
-            out CombatHitZone zone)
+            out CombatHitZone zone, bool visibleOnly = false)
         {
             closest = default;
             zone = null;
@@ -118,9 +121,8 @@ namespace Penetration.Combat
                 }
 
                 if (self != null && collider.transform.IsChildOf(self.transform)) continue;
-                var owner = hitZone?.Owner;
-                if (owner == null && collider.attachedRigidbody != null)
-                    owner = collider.attachedRigidbody.GetComponent<CombatVehicle>();
+                var owner = HitOwner(collider, hitZone);
+                if (visibleOnly && owner != null && !owner.BattleVisible) continue;
                 if (owner != null && owner.HitsWeakSpotThroughProxy(collider, new Ray(origin, forward), hit.distance))
                     continue;
                 best = hit.distance;
@@ -130,6 +132,9 @@ namespace Penetration.Combat
 
             return closest.collider != null;
         }
+
+        private static CombatVehicle HitOwner(Collider collider, CombatHitZone zone) => zone != null ? zone.Owner :
+            collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<CombatVehicle>() : null;
 
         internal HitOutcome? FindMuzzleObstruction(CombatVehicle self, Vector3 breech, Vector3 muzzle,
             Vector3 direction)
@@ -156,7 +161,7 @@ namespace Penetration.Combat
         }
 
         internal bool Predict(CombatVehicle self, Vector3 muzzle, Vector3 direction, float seconds,
-            out Vector3 marker, out float travel, out CombatHitZone zone)
+            out Vector3 marker, out float travel, out CombatHitZone zone, bool visibleOnly = false)
         {
             var ammo = self.Weapon.SelectedAmmo;
             var velocity = direction * ammo.Speed;
@@ -168,7 +173,7 @@ namespace Penetration.Combat
                 var duration = seconds * step / steps;
                 var next = muzzle + ProjectileTrajectory.Displacement(velocity, ammo.Drop, duration);
                 var segment = next - marker;
-                if (Trace(marker, segment.normalized, segment.magnitude, self, out var hit, out zone))
+                if (Trace(marker, segment.normalized, segment.magnitude, self, out var hit, out zone, visibleOnly))
                 {
                     var fraction = hit.distance / segment.magnitude;
                     travel = ammo.Speed * (duration - seconds * (1f - fraction) / steps);
@@ -195,11 +200,26 @@ namespace Penetration.Combat
 
         public void ResetShots()
         {
-            foreach (var shell in shells) DeleteTrace(shell.Trace);
-            shells.Clear();
+            StopShells();
             effects?.Clear();
             decals?.Clear();
             ResolvedShots = 0;
+        }
+
+        internal void StopShells()
+        {
+            foreach (var shell in shells) DeleteTrace(shell.Trace);
+            shells.Clear();
+        }
+
+        internal void SetActorVisible(CombatVehicle owner, bool visible)
+        {
+            decals?.SetVisible(owner, visible);
+            if (visible) return;
+            effects?.Clear();
+            foreach (var shell in shells)
+                if (shell.Shooter == owner && shell.Trace != null)
+                    shell.Trace.enabled = false;
         }
 
         private static void DeleteTrace(LineRenderer trace)

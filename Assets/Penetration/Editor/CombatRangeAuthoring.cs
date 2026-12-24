@@ -123,24 +123,29 @@ namespace Penetration.EditorTools
             // Центр тёмной вставки Driver_Visor_Hinge из конвейера Renault FT.
             slit.SetPositionAndRotation(root.TransformPoint(new Vector3(0f, 1.296f, .884f)),
                 root.rotation * Quaternion.LookRotation(new Vector3(0f, .65f, .76f)));
-            var slitShape = slit.GetComponent<BoxCollider>() ?? slit.gameObject.AddComponent<BoxCollider>();
+            if (!slit.TryGetComponent<BoxCollider>(out var slitShape))
+                slitShape = slit.gameObject.AddComponent<BoxCollider>();
             slitShape.size = new Vector3(.205f, .024f, .014f);
             slitShape.isTrigger = true;
-            var slitZone = slit.GetComponent<CombatHitZone>() ?? slit.gameObject.AddComponent<CombatHitZone>();
+            if (!slit.TryGetComponent<CombatHitZone>(out var slitZone))
+                slitZone = slit.gameObject.AddComponent<CombatHitZone>();
             slitZone.Configure(actor, slit.name, 32f, ModuleId.None, visor, proxy: front);
 
             var hatch = WeakSpotChild(lid, "Верхний люк");
-            var hatchShape = hatch.GetComponent<MeshCollider>() ?? hatch.gameObject.AddComponent<MeshCollider>();
+            if (!hatch.TryGetComponent<MeshCollider>(out var hatchShape))
+                hatchShape = hatch.gameObject.AddComponent<MeshCollider>();
             hatchShape.sharedMesh = lid.GetComponent<MeshFilter>().sharedMesh;
             hatchShape.convex = true;
             hatchShape.isTrigger = true;
-            var hatchZone = hatch.GetComponent<CombatHitZone>() ?? hatch.gameObject.AddComponent<CombatHitZone>();
+            if (!hatch.TryGetComponent<CombatHitZone>(out var hatchZone))
+                hatchZone = hatch.gameObject.AddComponent<CombatHitZone>();
             hatchZone.Configure(actor, hatch.name, 42f, ModuleId.None, lid, proxy: physicalCupola);
         }
 
         private static Transform WeakSpotChild(Transform surface, string name)
         {
-            var node = surface.Find(name) ?? Child(surface, name, Vector3.zero);
+            var node = surface.Find(name);
+            if (node == null) node = Child(surface, name, Vector3.zero);
             node.gameObject.layer = LayerMask.NameToLayer("CombatHit");
             return node;
         }
@@ -170,16 +175,16 @@ namespace Penetration.EditorTools
             return ConfigureVehicle(node, profile, label);
         }
 
-        private static CombatVehicle ConfigureVehicle(GameObject node, TankCombatProfile profile, string label)
+        internal static CombatVehicle ConfigureVehicle(GameObject node, TankCombatProfile profile, string label)
         {
             var root = node.transform;
             var all = root.GetComponentsInChildren<Transform>();
             var turret = all.Single(part => part.name == "Turret_Yaw");
             var gun = all.Single(part => part.name == "Gun_Pitch_SA18");
             var muzzle = all.Single(part => part.name == "Muzzle");
-            var mount = node.GetComponent<GunMount>() ?? node.AddComponent<GunMount>();
+            if (!node.TryGetComponent<GunMount>(out var mount)) mount = node.AddComponent<GunMount>();
             mount.Configure(turret, gun, muzzle);
-            var actor = node.GetComponent<CombatVehicle>() ?? node.AddComponent<CombatVehicle>();
+            if (!node.TryGetComponent<CombatVehicle>(out var actor)) actor = node.AddComponent<CombatVehicle>();
             actor.Configure(profile, mount, label);
 
             foreach (var parent in new[] { root, turret, gun })

@@ -50,8 +50,9 @@ namespace Penetration.Vehicle
             var internalWidth = Mathf.RoundToInt(Screen.width * renderScale);
             var internalHeight = Mathf.RoundToInt(Screen.height * renderScale);
             Log($"Penetration! {Application.version} | {SystemInfo.processorType} | {SystemInfo.graphicsDeviceName}");
-            if (combatOnly) Check(Application.version == "0.2.0.0002", "Combat-only verification.");
-            else Check(Application.version == "0.2.0.0002" && internalWidth == 2560 && internalHeight == 1440 &&
+            var verifiedVersion = Application.version is "0.2.0.0002" or "0.2.0.0003";
+            if (combatOnly) Check(verifiedVersion, "Combat-only verification.");
+            else Check(verifiedVersion && internalWidth == 2560 && internalHeight == 1440 &&
                 QualitySettings.vSyncCount == 0 && Application.targetFrameRate == -1 && pipeline?.msaaSampleCount == 4,
                 $"SETUP render={internalWidth}x{internalHeight} output={Screen.width}x{Screen.height} MSAA={pipeline?.msaaSampleCount} cap={Application.targetFrameRate} VSync={QualitySettings.vSyncCount}");
             Signal("native-start");
@@ -120,7 +121,7 @@ namespace Penetration.Vehicle
             yield return new WaitForSecondsRealtime(.105f);
             yield return Capture("04-muzzle");
             yield return Await(() => driver.Range.World.ResolvedShots >= 1, 2.8f);
-            Check(driver.Range.World.ResolvedShots == 1 && HealthMatchesImpact(280),
+            Check(driver.Range.World.ResolvedShots == 1 && HealthMatchesImpact(target.Damage.Maximum),
                 $"FIRST IMPACT target HP={target.Damage.Health} outcome={player.LastImpact.Outcome} marks={driver.Range.World.ImpactCount(target)}");
             yield return CaptureFirstPenetration();
             Check(player.Shots == 1, $"RELOAD repeated trigger: fired={player.Shots}");
@@ -161,7 +162,7 @@ namespace Penetration.Vehicle
             yield return Await(() => Reached("fire-done") && !orbit.IsScoped && orbit.ScopeMagnification < 1.02f, 9f);
             var volleyRounds = player.Shots;
             Check(Reached("fire-done") && !orbit.IsScoped && orbit.ScopeMagnification < 1.02f &&
-                Vector3.Angle(enteringDirection, orbit.ViewDirection) < 1.5f && volleyRounds >= 4 && target.IsDestroyed &&
+                Vector3.Angle(enteringDirection, orbit.ViewDirection) < 1.5f && volleyRounds >= Mathf.CeilToInt((float)target.Damage.Maximum / player.Weapon.SelectedAmmo.Damage) && target.IsDestroyed &&
                 player.LastImpact.Outcome == HitOutcome.Destroyed && player.Weapon.Count(0) == 24 - volleyRounds &&
                 driver.Range.World.ImpactCount(target) > 0,
                 $"TARGET destroyed={target.IsDestroyed} remaining={player.Weapon.Count(0)} fired={volleyRounds} " +
@@ -181,9 +182,9 @@ namespace Penetration.Vehicle
             }
             Signal("native-training");
             yield return Await(() => driver.Range.ExerciseUsed, 9f);
-            Check(driver.Range.ExerciseUsed && target.Damage.Health == 280 && driver.Range.World.ImpactCount(target) == 0 &&
+            Check(driver.Range.ExerciseUsed && target.Damage.Health == target.Damage.Maximum && driver.Range.World.ImpactCount(target) == 0 &&
                 player.Weapon.Count(0) == 24 &&
-                player.Damage.Health == 226 && player.Damage.Condition(ModuleId.LeftTrack) == ModuleCondition.Disabled &&
+                player.Damage.Health == player.Damage.Maximum - 54 && player.Damage.Condition(ModuleId.LeftTrack) == ModuleCondition.Disabled &&
                 player.Damage.Condition(ModuleId.Gun) == ModuleCondition.Damaged,
                 $"TRAINING hp={player.Damage.Health} target={target.Damage.Health} track={player.Damage.Condition(ModuleId.LeftTrack)} gun={player.Damage.Condition(ModuleId.Gun)}");
             yield return new WaitForSecondsRealtime(.105f);

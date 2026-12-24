@@ -62,12 +62,14 @@ namespace Penetration.Tests
             world.ResetShots();
 
             // Изолируем правила урона от случайности разброса, сохраняя реальный полёт и зоны.
-            for (var shot = 0; shot < 4; shot++)
+            var damage = player.Weapon.SelectedAmmo.Damage;
+            var shotsToDestroy = Mathf.CeilToInt((float)target.Damage.Maximum / damage);
+            for (var shot = 0; shot < shotsToDestroy; shot++)
             {
                 world.Launch(player, player.Weapon.SelectedAmmo, muzzle, player.Mount.Direction);
                 for (var step = 0; step < 120 && world.ActiveShells > 0; step++) world.Step(.02f);
                 Assert.That(world.ActiveShells, Is.Zero);
-                Assert.That(target.Damage.Health, Is.EqualTo(280 - (shot + 1) * 70));
+                Assert.That(target.Damage.Health, Is.EqualTo(Mathf.Max(0, target.Damage.Maximum - (shot + 1) * damage)));
                 Assert.That(world.ImpactCount(target), Is.EqualTo(shot + 1));
             }
 
@@ -77,11 +79,11 @@ namespace Penetration.Tests
             Assert.That(target.GetComponent<Rigidbody>(), Is.Not.Null);
             driver.ResetToStart();
             Assert.That(world.ActiveShells, Is.Zero);
-            Assert.That(target.Damage.Health, Is.EqualTo(280));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum));
             Assert.That(world.ImpactCount(target), Is.Zero);
             Assert.That(player.Weapon.Remaining, Is.EqualTo(24));
             driver.ResetToStart();
-            Assert.That(target.Damage.Health, Is.EqualTo(280));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum));
         }
 
         [TestCase(.02f)]
@@ -100,7 +102,7 @@ namespace Penetration.Tests
                 for (var iteration = 0; iteration < 20 && world.ActiveShells > 0; iteration++)
                     world.Step(seconds);
                 Assert.That(world.ActiveShells, Is.Zero);
-                Assert.That(target.Damage.Health, Is.EqualTo(280));
+                Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum));
                 Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Terrain));
                 Assert.That(world.ResolvedShots, Is.EqualTo(1));
             }
@@ -161,7 +163,7 @@ namespace Penetration.Tests
         public void TrainingDamageChangesDriveAndRepairsInTwoStages()
         {
             Assert.That(range.ServiceExercise(), Is.True);
-            Assert.That(player.Damage.Health, Is.EqualTo(226));
+            Assert.That(player.Damage.Health, Is.EqualTo(player.Damage.Maximum - 54));
             Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Disabled));
             driver.Vehicle.SetCommand(new TrackCommand(1f, 1f));
             driver.Vehicle.Step(.02f);
@@ -178,7 +180,7 @@ namespace Penetration.Tests
             Assert.That(player.DriveFactor(ModuleId.LeftTrack), Is.EqualTo(1f));
             driver.ResetToStart();
             Assert.That(range.ExerciseUsed, Is.False);
-            Assert.That(player.Damage.Health, Is.EqualTo(280));
+            Assert.That(player.Damage.Health, Is.EqualTo(player.Damage.Maximum));
         }
 
         [UnityTest]
@@ -267,13 +269,13 @@ namespace Penetration.Tests
                 FireLocal(target, new Vector3(.05f, 1.03f, 2.7f), Vector3.back, ammo);
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
             Assert.That(world.ImpactCount(target), Is.EqualTo(ImpactDecals.VehicleLimit));
-            Assert.That(target.Damage.Health, Is.EqualTo(280));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum));
 
             var grazing = new Vector3(.985f, 0f, -.174f).normalized;
             FireLocal(target, new Vector3(-.84f, 1.10f, 1.80f), grazing, player.Weapon.SelectedAmmo);
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Ricochet));
             Assert.That(world.ImpactCount(target), Is.EqualTo(ImpactDecals.VehicleLimit));
-            Assert.That(target.Damage.Health, Is.EqualTo(280));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum));
         }
 
         [Test]
@@ -447,7 +449,7 @@ namespace Penetration.Tests
             Assert.That(ImpactAt(1006, turret, turret.transform.right, -turret.transform.right),
                 Is.EqualTo(HitOutcome.Penetration));
             Assert.That(ImpactAt(1007, rear, -front, front), Is.EqualTo(HitOutcome.Penetration));
-            Assert.That(target.Damage.Health, Is.EqualTo(70));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum - 210));
 
             HitOutcome ImpactAt(int id, CombatHitZone zone, Vector3 normal, Vector3 direction) =>
                 target.Receive(new Shot(id, ammo, zone.transform.position, direction.normalized), zone, normal).Outcome;
@@ -480,7 +482,7 @@ namespace Penetration.Tests
             Shoot(hatchCenter);
             Assert.That(player.LastZone, Is.EqualTo(hatch.Label));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
-            Assert.That(target.Damage.Health, Is.EqualTo(140));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum - 140));
 
             void Shoot(Vector3 point)
             {
