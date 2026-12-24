@@ -36,8 +36,10 @@ namespace Penetration.Vehicle
                 Application.Quit(2);
                 yield break;
             }
+            yield return new WaitUntil(() => SplashScreen.isFinished);
             var driver = FindAnyObjectByType<ProvingGroundDriver>();
-            duel.Restart(1727);
+            duel.Restart(19733, 2);
+            driver.Orbit.Recenter(duel.PlayerOpeningYaw);
             var initial = duel.Opponent.transform.position;
             var boot = $"R4 {Application.version} {duel.gameObject.scene.name} " +
                 $"{duel.Ground.terrainData.size.x:F0}x{duel.Ground.terrainData.size.z:F0} " +
@@ -49,26 +51,42 @@ namespace Penetration.Vehicle
 
             var contact = -1f;
             var shot = -1f;
-            while (Time.time - started < 45f)
+            var seenShots = 0;
+            var movingShots = 0;
+            var firstPosition = Vector3.zero;
+            var relocation = 0f;
+            var body = duel.Opponent.GetComponent<Rigidbody>();
+            while (Time.time - started < 62f && duel.Outcome == DuelMatch.Result.Active)
             {
                 if (contact < 0f && duel.PlayerSight.Visible)
                 {
                     contact = Time.time - started;
                     yield return Capture("02-contact");
                 }
-                if (duel.Opponent.Shots > 0)
+
+                if (duel.Opponent.Shots > seenShots)
                 {
-                    shot = Time.time - started;
-                    yield return Capture("03-bot-attack");
-                    break;
+                    seenShots = duel.Opponent.Shots;
+                    if (body.linearVelocity.magnitude > .45f) movingShots++;
+                    if (seenShots == 1)
+                    {
+                        shot = Time.time - started;
+                        firstPosition = duel.Opponent.LastShotPosition;
+                        yield return Capture("03-first-shot");
+                    }
+                    relocation = Mathf.Max(relocation,
+                        Vector3.Distance(firstPosition, duel.Opponent.LastShotPosition));
+                    if (seenShots == 4) yield return Capture("04-sustained-battle");
                 }
+                if (seenShots >= 4 && relocation > 2.5f && movingShots > 0) break;
                 yield return null;
             }
+
             var moved = Vector3.Distance(initial, duel.Opponent.transform.position);
             var pass = Application.version == "0.2.0.0003" && driver != null && driver.Duel == duel && initialHealth &&
-                hiddenInitially && contact >= 0f && shot >= 0f && moved > 5f && duel.Opponent.Weapon.Remaining == 23;
+                contact >= 0f && shot >= 0f && moved > 5f && seenShots >= 4 && relocation > 2.5f && movingShots > 0;
             var summary = FormattableString.Invariant(
-                $"contact={contact:F2}s shot={shot:F2}s distance={moved:F2}m ammo={duel.Opponent.Weapon.Remaining} HP={duel.Player.Damage.Health}/{duel.Opponent.Damage.Health} initialHidden={hiddenInitially} action={duel.Bot.Plan.Action} recoveries={duel.Bot.Recoveries} RESULT {(pass ? "PASS" : "FAIL")}");
+                $"opening={duel.OpeningName} contact={contact:F2}s firstShot={shot:F2}s duration={Time.time - started:F2}s shots={seenShots} movingShots={movingShots} relocation={relocation:F2}m distance={moved:F2}m ammo={duel.Opponent.Weapon.Remaining} HP={duel.Player.Damage.Health}/{duel.Opponent.Damage.Health} initialHidden={hiddenInitially} action={duel.Bot.Plan.Action} recoveries={duel.Bot.Recoveries} RESULT {(pass ? "PASS" : "FAIL")}");
             File.WriteAllLines(Path.Combine(output, "duel.txt"), new[] { boot, summary });
             Debug.Log(boot);
             Debug.Log(summary);

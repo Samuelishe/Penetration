@@ -9,6 +9,7 @@ namespace Penetration.Combat
     {
         [SerializeField] private TankCombatProfile profile;
         [SerializeField] private GunMount mount;
+        [SerializeField] private MeshFilter[] sightingMeshes = Array.Empty<MeshFilter>();
         [SerializeField] private string label = "Renault FT";
         private readonly Dictionary<Collider, Collider> weakSpotsByProxy = new();
         private Rigidbody body;
@@ -31,6 +32,7 @@ namespace Penetration.Combat
         public bool CanFire => !Damage.IsDestroyed && Damage.Condition(ModuleId.Gun) != ModuleCondition.Disabled;
         public float RepairNormalized => Damage.RepairRemaining / profile.RepairCooldown;
         public bool IsDestroyed => Damage != null && Damage.IsDestroyed;
+        internal MeshFilter[] SightingMeshes => sightingMeshes;
         internal bool BattleVisible { get; private set; } = true;
         internal Vector3 PhysicsPosition => body != null ? body.position : transform.position;
         internal Quaternion PhysicsRotation => body != null ? body.rotation : transform.rotation;
@@ -66,6 +68,8 @@ namespace Penetration.Combat
         }
 
         public void Attach(CombatWorld world) => World = world;
+
+        public void ConfigureSighting(params MeshFilter[] meshes) => sightingMeshes = meshes;
 
         internal void SetBattleVisible(bool visible)
         {

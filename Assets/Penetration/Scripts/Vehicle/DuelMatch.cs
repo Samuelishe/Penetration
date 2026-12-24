@@ -9,7 +9,28 @@ namespace Penetration.Vehicle
     [RequireComponent(typeof(CombatWorld), typeof(CombatEffects))]
     public sealed class DuelMatch : MonoBehaviour
     {
-        public enum Result { Active, Victory, Defeat, Draw }
+        [Serializable]
+        public struct Opening
+        {
+            public string Name;
+            public Vector2 Player, Opponent;
+
+            public Opening(string name, Vector2 player, Vector2 opponent)
+            {
+                Name = name;
+                Player = player;
+                Opponent = opponent;
+            }
+        }
+
+        public enum Result
+        {
+            Active,
+            Victory,
+            Defeat,
+            Draw
+        }
+
         public const string BattleScene = "Duel";
         public const string RangeScene = "ProvingGround";
         private const float VisionInterval = .14f;
@@ -18,14 +39,18 @@ namespace Penetration.Vehicle
         [SerializeField] private BotBehaviorProfile behavior;
         [SerializeField] private Vector3[] positions;
         [SerializeField] private Terrain terrain;
+        [SerializeField] private Transform[] passages;
+        [SerializeField] private Opening[] openings = Array.Empty<Opening>();
         [SerializeField, Min(1f)] private float visionRange = 120f;
-        [SerializeField, Min(0f)] private float memory = 7f;
+        [SerializeField, Min(0f)] private float proximitySpotting = 15f;
+        [SerializeField, Min(0f)] private float spottingRetention = 10f;
         private TrackedVehicle playerTracks, opponentTracks;
         private Pose playerSpawn, opponentSpawn;
         private BattleContact playerSight, botSight;
         private DuelBot bot;
         private BreakableObstacle[] obstacles;
         private float time, untilSight;
+        private int openingIndex = -1;
 
         public CombatVehicle Player => player;
         public CombatVehicle Opponent => opponent;
@@ -36,15 +61,26 @@ namespace Penetration.Vehicle
         internal BattleContact PlayerSight => playerSight;
         internal Vector3[] Positions => positions;
         internal Terrain Ground => terrain;
+        internal Transform[] Passages => passages;
+        internal int OpeningCount => openings.Length;
+        internal int OpeningIndex => openingIndex;
+        public string OpeningName => openingIndex >= 0 && openings.Length > 0 ? openings[openingIndex].Name : "";
+        public float PlayerOpeningYaw { get; private set; }
 
-        public void Configure(CombatVehicle actor, CombatVehicle enemy, BotBehaviorProfile profile, Vector3[] waypoints,
-            Terrain combatTerrain)
+        public void Configure(CombatVehicle actor, CombatVehicle enemy, BotBehaviorProfile profile,
+            Terrain combatTerrain, Transform[] doorways)
         {
             player = actor;
             opponent = enemy;
             behavior = profile;
-            positions = waypoints;
             terrain = combatTerrain;
+            passages = doorways;
+        }
+
+        public void ConfigureLayout(Opening[] choices, Vector3[] waypoints)
+        {
+            openings = choices;
+            positions = waypoints;
         }
 
         private void Awake()
@@ -59,22 +95,49 @@ namespace Penetration.Vehicle
 
         private void Start() => Restart();
 
-        public void Restart() => Restart(Guid.NewGuid().GetHashCode());
+        public void Restart()
+        {
+            var seed = Guid.NewGuid().GetHashCode();
+            var available = openings.Length > 1 && openingIndex >= 0 ? openings.Length - 1 : openings.Length;
+            var choice = available > 0 ? new System.Random(seed).Next(available) : 0;
+            if (available != openings.Length && choice >= openingIndex) choice++;
+            Restart(seed, choice);
+        }
 
-        internal void Restart(int seed)
+        internal void Restart(int seed, int opening = 0)
         {
             player.Attach(World);
             opponent.Attach(World);
             World.ResetShots();
             foreach (var obstacle in obstacles) obstacle.Restore();
-            Reset(player, playerTracks, playerSpawn);
-            Reset(opponent, opponentTracks, opponentSpawn);
+            openingIndex = opening;
+            var playerPose = playerSpawn;
+            var opponentPose = opponentSpawn;
+            if (openings.Length > 0)
+            {
+                var pair = openings[opening];
+                playerPose = OpeningPose(pair.Player, pair.Opponent);
+                opponentPose = OpeningPose(pair.Opponent, pair.Player);
+            }
+
+            PlayerOpeningYaw = playerPose.rotation.eulerAngles.y;
+            Reset(player, playerTracks, playerPose);
+            Reset(opponent, opponentTracks, opponentPose);
             Physics.SyncTransforms();
             Outcome = Result.Active;
             time = untilSight = 0f;
             playerSight = botSight = default;
-            bot = new DuelBot(opponent, behavior, gameObject.scene.GetPhysicsScene(), positions, terrain, seed);
+            bot = new DuelBot(opponent, behavior, gameObject.scene.GetPhysicsScene(), positions, terrain, passages,
+                seed);
             Observe();
+        }
+
+        private Pose OpeningPose(Vector2 point, Vector2 toward)
+        {
+            var position = new Vector3(point.x, 0f, point.y);
+            position.y = terrain.transform.position.y + terrain.SampleHeight(position) + .045f;
+            var direction = toward - point;
+            return new Pose(position, Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.y)));
         }
 
         private static void Reset(CombatVehicle actor, TrackedVehicle tracks, Pose spawn)
@@ -98,6 +161,7 @@ namespace Penetration.Vehicle
                 Observe();
                 return;
             }
+
             time += seconds;
             untilSight -= seconds;
             if (untilSight <= 0f) Observe();
@@ -109,14 +173,14 @@ namespace Penetration.Vehicle
             untilSight = VisionInterval;
             Read(ref playerSight, player, opponent);
             Read(ref botSight, opponent, player);
-            opponent.SetBattleVisible(playerSight.Visible);
+            opponent.SetBattleVisible(playerSight.Spotted);
         }
 
         private void Read(ref BattleContact contact, CombatVehicle observer, CombatVehicle target)
         {
-            var seen = BattleVision.CanSee(World, observer, target, visionRange);
+            var seen = BattleVision.CanSee(World, observer, target, visionRange, proximitySpotting);
             contact.Update(seen, seen ? target.PhysicsPosition : default,
-                seen ? target.PhysicsRotation * Vector3.forward : default, time, memory);
+                seen ? target.PhysicsRotation * Vector3.forward : default, time, spottingRetention);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

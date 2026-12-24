@@ -114,6 +114,11 @@ namespace Penetration.Vehicle
 
         private void OnDestroy() => actions?.Dispose();
 
+        private void Start()
+        {
+            if (duel != null) orbit.Recenter(duel.PlayerOpeningYaw);
+        }
+
         private void OnApplicationFocus(bool hasFocus)
         {
             if (isActiveAndEnabled) UpdateFocus(hasFocus);
@@ -154,16 +159,20 @@ namespace Penetration.Vehicle
 
         public void ResetToStart()
         {
-            vehicle.ResetAt(startPosition, startRotation);
-            visuals?.ResetMotion();
             if (duel != null) duel.Restart();
-            else combatRange?.Restore();
+            else
+            {
+                vehicle.ResetAt(startPosition, startRotation);
+                visuals?.ResetMotion();
+                combatRange?.Restore();
+            }
+
             trigger.Disarm();
             queuedFire = false;
             queuedSlot = -1;
             if (environment != null)
                 environment.Restore();
-            orbit.Recenter(startRotation.eulerAngles.y);
+            orbit.Recenter(duel != null ? duel.PlayerOpeningYaw : startRotation.eulerAngles.y);
             aimDistance = pendingAimDistance = 0f;
             observedTarget = null;
             ResetCount++;
@@ -368,11 +377,11 @@ namespace Penetration.Vehicle
                 var bot = duel.Bot;
                 GUI.Box(new Rect(12, 246, 352, 54), GUIContent.none);
                 GUI.Label(new Rect(22, 250, 332, 19),
-                    !duel.PlayerSight.Visible
+                    !duel.PlayerSight.Spotted
                         ? "ИИ · противник вне засвета"
                         : $"ИИ · {BotActionName(bot.Plan.Action)} · маршрут {bot.RouteLegs} · выходы {bot.Recoveries}",
                     text);
-                if (duel.PlayerSight.Visible)
+                if (duel.PlayerSight.Spotted)
                     GUI.Label(new Rect(22, 270, 332, 19),
                         $"Л {bot.Command.Left:+0.00;-0.00;0.00}   П {bot.Command.Right:+0.00;-0.00;0.00}   " +
                         (duel.BotSight.Visible ? "цель видна" : "цель скрыта"), text);
@@ -385,6 +394,8 @@ namespace Penetration.Vehicle
         {
             BotAction.Advance => "сближение",
             BotAction.Attack => "атака",
+            BotAction.Hold => "удержание позиции",
+            BotAction.Armor => "давление под углом",
             BotAction.ReloadCover => "укрытие",
             BotAction.Flank => "обход",
             BotAction.Retreat => "отступление",

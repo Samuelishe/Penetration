@@ -86,10 +86,14 @@ R0-BOOTSTRAP: заменить предполагаемые пути факти�
 
 ## Есть в R4
 
+- `art-source/duel-hamlet/model.py`, `Assets/Penetration/Editor/HamletPrefabs.cs`,
+  `Assets/Penetration/Prefabs/Environment/Hamlet/` — генератор сельского набора, материалы, префабы и физические части
+  амбара.
+
 - `Assets/Penetration/Scenes/Duel.unity`, `Assets/Penetration/Editor/DuelAuthoring.cs`,
   `Assets/Penetration/Art/Countryside/Terrain/DuelTerrain.asset` — карта боя, воспроизводимый авторинг и рельеф в LFS.
 - `Assets/Penetration/Scripts/Vehicle/DuelMatch.cs`, `BattleVision.cs` — цикл боя 1×1 и снимки засвета.
-- `DuelTactics.cs`, `DuelNavigation.cs`, `DuelBot.cs`, `BotBehaviorProfile.cs` и
-  `Assets/Penetration/Data/RenaultFTDuelBot.asset` — тактика, маршрутизация, управление и настройка сложности.
+- `DuelTactics.cs`, `DuelNavigation.cs`, `DuelBot.cs`, `DuelGunner.cs`, `BotBehaviorProfile.cs` и
+  `Assets/Penetration/Data/RenaultFTDuelBot.asset` — тактика, маршрутизация, управление, стрельба и настройка сложности.
 - `R4DuelTests.cs`, `DuelPlayerSmoke.cs`, `eng/r4-smoke.ps1` — проверка физического боя и Windows
   Player. [Ведомость R4](R4_ACCEPTANCE.md)

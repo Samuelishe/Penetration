@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Penetration.Vehicle
@@ -7,16 +8,19 @@ namespace Penetration.Vehicle
     {
         private readonly PhysicsScene physics;
         private readonly Terrain terrain;
+        private readonly Transform[] passages;
         private readonly Vector3[] points;
         private readonly float[] distances;
         private readonly int[] previous;
         private readonly bool[] visited;
         private readonly RaycastHit[] obstacles = new RaycastHit[24];
 
-        public DuelNavigation(PhysicsScene physics, Vector3[] points, Terrain terrain = null)
+        public DuelNavigation(PhysicsScene physics, Vector3[] points, Terrain terrain = null,
+            Transform[] passages = null)
         {
             this.physics = physics;
             this.terrain = terrain;
+            this.passages = passages ?? System.Array.Empty<Transform>();
             this.points = new Vector3[points.Length + 2];
             points.CopyTo(this.points, 1);
             distances = new float[this.points.Length];
@@ -24,14 +28,17 @@ namespace Penetration.Vehicle
             visited = new bool[this.points.Length];
         }
 
-        public bool TryRoute(Vector3 start, Vector3 goal, out Vector3 next, out int legs)
+        public bool TryRoute(Vector3 start, Vector3 goal, out Vector3 next, out int legs,
+            List<Vector3> route = null)
         {
+            route?.Clear();
             start = Ground(start);
             goal = Ground(goal);
             if (Clear(start, goal))
             {
                 next = goal;
                 legs = 1;
+                route?.Add(goal);
                 return true;
             }
 
@@ -75,8 +82,10 @@ namespace Penetration.Vehicle
             {
                 next = points[node];
                 legs++;
+                route?.Add(next);
             }
 
+            route?.Reverse();
             return true;
         }
 
@@ -86,6 +95,18 @@ namespace Penetration.Vehicle
             const float clearance = 1.43f;
             var along = Vector3.ProjectOnPlane(end - start, Vector3.up);
             if (along.sqrMagnitude < .0025f) return true;
+            foreach (var passage in passages)
+            {
+                var entry = passage.InverseTransformPoint(start);
+                var exit = passage.InverseTransformPoint(end);
+                if (entry.z * exit.z >= 0f) continue;
+                var crossing = Mathf.Lerp(entry.x, exit.x, entry.z / (entry.z - exit.z));
+                if (Mathf.Abs(crossing) > 3f) continue;
+                // В воротах длинный корпус должен уже смотреть вдоль проезда.
+                var alignment = Mathf.Abs(Vector3.Dot(along.normalized, passage.forward));
+                if (Mathf.Abs(crossing) > 1.27f || alignment < .94f) return false;
+            }
+
             var sections = terrain == null ? 1 : Mathf.CeilToInt(along.magnitude / 4f);
             var sectionStart = start;
             for (var section = 1; section <= sections; section++)
@@ -114,6 +135,15 @@ namespace Penetration.Vehicle
             if (terrain != null) point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
             return point;
         }
+
+        internal Vector3 SurfaceUp(Vector3 point)
+        {
+            if (terrain == null) return Vector3.up;
+            var offset = point - terrain.transform.position;
+            var size = terrain.terrainData.size;
+            return terrain.terrainData.GetInterpolatedNormal(Mathf.Clamp01(offset.x / size.x),
+                Mathf.Clamp01(offset.z / size.z));
+        }
     }
 
     internal static class DuelTrackDriver
@@ -121,16 +151,23 @@ namespace Penetration.Vehicle
         public static TrackCommand Drive(Vector3 position, Vector3 forward, Vector3 waypoint, float throttle,
             bool allowReverse = false)
         {
+            var reverse = allowReverse && Vector3.Angle(forward, waypoint - position) > 151f;
+            return DriveLeg(position, forward, waypoint, throttle, reverse);
+        }
+
+        public static TrackCommand DriveLeg(Vector3 position, Vector3 forward, Vector3 waypoint, float throttle,
+            bool reverse)
+        {
             var direction = Vector3.ProjectOnPlane(waypoint - position, Vector3.up);
-            if (direction.sqrMagnitude < 1f) return default;
-            var angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(forward, Vector3.up), direction, Vector3.up);
-            if (allowReverse && Mathf.Abs(angle) > 147f)
-                return TrackCommand.FromPlayerInput(-throttle, -Mathf.DeltaAngle(angle, 180f) / 43f);
+            if (direction.sqrMagnitude < .9f * .9f) return default;
+            var heading = Vector3.ProjectOnPlane(reverse ? -forward : forward, Vector3.up);
+            var angle = Vector3.SignedAngle(heading, direction, Vector3.up);
             if (Mathf.Abs(angle) > 43f)
                 return TrackCommand.Mix(0f, Mathf.Clamp(angle / 78f, -.83f, .83f));
             var speed = Mathf.Lerp(throttle, throttle * .54f, Mathf.Abs(angle) / 43f);
             speed *= Mathf.Lerp(.62f, 1f, Mathf.InverseLerp(1.2f, 5.5f, direction.magnitude));
-            return TrackCommand.FromPlayerInput(speed, Mathf.Clamp(angle / 39f, -.78f, .78f));
+            var turn = Mathf.Clamp(angle / 39f, -.78f, .78f);
+            return reverse ? TrackCommand.FromPlayerInput(-speed, -turn) : TrackCommand.FromPlayerInput(speed, turn);
         }
     }
 }

@@ -20,6 +20,7 @@ namespace Penetration.Vehicle
         [SerializeField] private float maximumDistance = 13f;
 
         private readonly RaycastHit[] probes = new RaycastHit[24];
+        private readonly Collider[] overlaps = new Collider[24];
         private Vector3 followPoint;
         private Camera lens;
         private float wideFov, scopeBlend;
@@ -30,10 +31,13 @@ namespace Penetration.Vehicle
 
         public bool IsScoped => scopeStep >= 0;
         public int ScopeStep => scopeStep;
+
         public float ScopeMagnification => Mathf.Tan(wideFov * .5f * Mathf.Deg2Rad) /
-            Mathf.Tan(lens.fieldOfView * .5f * Mathf.Deg2Rad);
+                                           Mathf.Tan(lens.fieldOfView * .5f * Mathf.Deg2Rad);
+
         public bool OpticsSettled => IsScoped && scopeBlend > .995f &&
-            Mathf.Abs(lens.fieldOfView - ScopeFov[scopeStep]) < .15f;
+                                     Mathf.Abs(lens.fieldOfView - ScopeFov[scopeStep]) < .15f;
+
         public Camera Lens => lens;
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = StartPitch;
@@ -85,9 +89,15 @@ namespace Penetration.Vehicle
         {
             if (target == null) return;
 
-            var desiredPivot = target.position + Vector3.up * orbitHeight;
-            followPoint = snap ? desiredPivot : Vector3.Lerp(followPoint, desiredPivot,
-                1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            var anchor = target.position + Vector3.up * Mathf.Min(1.85f, orbitHeight);
+            var clearance = ClearDistance(anchor, Vector3.up, Mathf.Max(0f, orbitHeight - 1.85f), probeRadius);
+            var desiredPivot = anchor + Vector3.up * clearance;
+            var smoothed = snap
+                ? desiredPivot
+                : Vector3.Lerp(followPoint, desiredPivot,
+                    1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            // При въезде под перекрытие сглаженная точка не может остаться за крышей или стеной.
+            followPoint = Reach(anchor, smoothed, probeRadius);
             var orbit = Quaternion.Euler(Pitch, Yaw, 0f);
             var direction = orbit * Vector3.back;
             var safe = ClearDistance(followPoint, direction, RequestedDistance, probeRadius);
@@ -104,17 +114,17 @@ namespace Penetration.Vehicle
 
             var eye = followPoint + Quaternion.Euler(0f, Yaw, 0f) * new Vector3(0f, -.24f, .38f);
             eye.y = Mathf.Max(eye.y, target.TransformPoint(new Vector3(0f, 2.18f, 0f)).y + .12f);
+            eye = Reach(followPoint, eye, .19f);
             var offset = Vector3.Lerp(direction * ActualDistance, eye - followPoint, scopeBlend);
             offset += Vector3.up * (Mathf.Sin(scopeBlend * Mathf.PI) * .25f);
-            var position = followPoint;
-            if (offset.sqrMagnitude > .001f)
-                position += offset.normalized * ClearDistance(followPoint, offset.normalized, offset.magnitude, .16f);
+            var position = Reach(followPoint, followPoint + offset, Mathf.Lerp(probeRadius, .15f, scopeBlend));
             ShowOwnTank(scopeBlend < .86f);
             transform.SetPositionAndRotation(position, orbit);
         }
 
         private float ClearDistance(Vector3 origin, Vector3 direction, float distance, float radius)
         {
+            if (distance <= .001f) return 0f;
             var count = Physics.SphereCastNonAlloc(origin, radius, direction, probes, distance,
                 obstacles, QueryTriggerInteraction.Ignore);
             var clear = distance;
@@ -124,7 +134,31 @@ namespace Penetration.Vehicle
                 if (hit.transform.IsChildOf(target)) continue;
                 clear = Mathf.Min(clear, Mathf.Max(.025f, hit.distance - .055f));
             }
+
             return clear;
+        }
+
+        private Vector3 Reach(Vector3 origin, Vector3 destination, float radius)
+        {
+            var span = destination - origin;
+            var distance = span.magnitude;
+            if (distance <= .001f) return origin;
+            var direction = span / distance;
+            var safe = ClearDistance(origin, direction, distance, radius);
+            // PhysX пропускает начальные пересечения SphereCast. Проверяем ближний конец перехода.
+            while (safe > .03f && Occupied(origin + direction * safe, radius))
+                safe = Mathf.Max(0f, safe - .12f);
+            return origin + direction * safe;
+        }
+
+        private bool Occupied(Vector3 point, float radius)
+        {
+            var count = Physics.OverlapSphereNonAlloc(point, radius, overlaps, obstacles,
+                QueryTriggerInteraction.Ignore);
+            for (var index = 0; index < count; index++)
+                if (!overlaps[index].transform.IsChildOf(target))
+                    return true;
+            return false;
         }
 
         private void ShowOwnTank(bool visible)
@@ -138,6 +172,7 @@ namespace Penetration.Vehicle
                 ownRenderers = target.GetComponentsInChildren<Renderer>(true);
                 ownShadowModes = new ShadowCastingMode[ownRenderers.Length];
             }
+
             for (var index = 0; index < ownRenderers.Length; index++)
             {
                 var renderer = ownRenderers[index];

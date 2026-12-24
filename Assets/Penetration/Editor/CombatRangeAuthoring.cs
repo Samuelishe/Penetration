@@ -186,6 +186,8 @@ namespace Penetration.EditorTools
             mount.Configure(turret, gun, muzzle);
             if (!node.TryGetComponent<CombatVehicle>(out var actor)) actor = node.AddComponent<CombatVehicle>();
             actor.Configure(profile, mount, label);
+            actor.ConfigureSighting(node.GetComponentsInChildren<MeshFilter>().Where(filter =>
+                filter.name is "Hull" or "Turret_Girod_Casting" or "Cupola_Lid").ToArray());
 
             foreach (var parent in new[] { root, turret, gun })
             {

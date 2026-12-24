@@ -388,7 +388,7 @@ namespace Penetration.EditorTools
             return capsule;
         }
 
-        private static void BuildTimber(GameObject prefab, MeshRenderer[] renderers, Bounds bounds,
+        internal static void BuildTimber(GameObject prefab, MeshRenderer[] renderers, Bounds bounds,
             float energy, float impulse, float mass)
         {
             var box = prefab.AddComponent<BoxCollider>();

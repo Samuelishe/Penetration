@@ -17,7 +17,8 @@ MonoBehaviour:
   ReadyJitter: 0.8
   AimErrorDegrees: 1.15
   EngagementDistance: 36
+  OpportunisticFireRange: 58
   AdvanceThrottle: 0.8
-  Aggression: 0.52
+  Aggression: 0.65
   DecisionQuality: 0.74
   DecisionInterval: 0.85
