@@ -151,20 +151,21 @@ namespace Penetration.Combat
 
                 if (!plate.External)
                     outcome = hit.Owner.Receive(shot, plate, facing, module);
-                else if (facing < ArmorPlate.RicochetCosine)
-                    outcome = new Impact(HitOutcome.Ricochet, victim: hit.Owner);
-                else if (shell.Penetration < plate.Effective(facing))
-                    outcome = new Impact(HitOutcome.Blocked, victim: hit.Owner);
                 else
                 {
-                    hit.Owner.Damage.DamageModule(module);
-                    shell.Crossed ??= new();
-                    shell.Crossed.Add((hit.Owner, plate));
-                    shell.Penetration -= plate.Effective(facing);
-                    outcome = new Impact(HitOutcome.ExternalModule, 0, plate.Module,
-                        hit.Owner.Damage.Condition(plate.Module), hit.Owner);
-                    shell.Shooter?.Report(outcome, plate.Label);
-                    stopped = false;
+                    var resistance = new ArmorResistance(plate.Millimeters, facing, shell.Penetration);
+                    outcome = new Impact(resistance.Outcome, victim: hit.Owner);
+                    if (resistance.Outcome == HitOutcome.Penetration)
+                    {
+                        hit.Owner.Damage.DamageModule(module);
+                        shell.Crossed ??= new();
+                        shell.Crossed.Add((hit.Owner, plate));
+                        shell.Penetration = resistance.Margin;
+                        outcome = new Impact(HitOutcome.ExternalModule, 0, plate.Module,
+                            hit.Owner.Damage.Condition(plate.Module), hit.Owner);
+                        shell.Shooter?.Report(outcome, plate.Label);
+                        stopped = false;
+                    }
                 }
                 shell.ArmorResults ??= new();
                 shell.ArmorResults.Add(new ArmorResult(hit, facing, stopped ? 0f : shell.Penetration, outcome));

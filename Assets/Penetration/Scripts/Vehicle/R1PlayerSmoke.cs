@@ -32,10 +32,13 @@ namespace Penetration.Vehicle
             var arguments = Environment.GetCommandLineArgs();
             var flag = Array.IndexOf(arguments, "-penetration-vehicle-smoke");
             if (flag < 0 || flag + 1 >= arguments.Length) return;
-            var smoke = new GameObject("R1 Player smoke").AddComponent<R1PlayerSmoke>();
-            smoke.directory = Path.GetFullPath(arguments[flag + 1]);
-            smoke.r2 = Array.IndexOf(arguments, "-penetration-r2-smoke") >= 0;
-            smoke.StartCoroutine(smoke.Run());
+            GameModes.WhenLoaded(DuelMatch.RangeScene, () =>
+            {
+                var smoke = new GameObject("R1 Player smoke").AddComponent<R1PlayerSmoke>();
+                smoke.directory = Path.GetFullPath(arguments[flag + 1]);
+                smoke.r2 = Array.IndexOf(arguments, "-penetration-r2-smoke") >= 0;
+                smoke.StartCoroutine(smoke.Run());
+            });
         }
 
         private IEnumerator Run()

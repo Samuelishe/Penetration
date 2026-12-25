@@ -35,7 +35,10 @@ namespace Penetration.Combat
             player.Attach(world);
             foreach (var target in props)
                 target.Attach(world);
+            world.SetArmorObserver(player);
+#if UNITY_EDITOR
             gameObject.AddComponent<ArmorRangeDisplay>().Configure(world, player);
+#endif
         }
 
         public bool ServiceExercise()

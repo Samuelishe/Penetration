@@ -77,9 +77,12 @@ namespace Penetration.Tests
             var front = target.transform.forward;
 
             Fire(point + front + target.transform.right * .15f, -front);
-            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(player.LastZone, Is.EqualTo("Щиток мехвода"));
+            Assert.That(world.LastArmorResults[0].Contact.Plate.Millimeters, Is.EqualTo(32f));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
             Fire(point + front, -front);
             Assert.That(player.LastZone, Is.EqualTo("Смотровая щель мехвода"));
+            Assert.That(world.LastArmorResults[0].Contact.Plate.Millimeters, Is.EqualTo(32f));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
 
             var hatch = FindMesh("Cupola_Lid");
@@ -91,7 +94,93 @@ namespace Penetration.Tests
                 -target.transform.up);
             Assert.That(player.LastZone, Is.EqualTo("Верхний люк"));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
-            Assert.That(target.Damage.Health, Is.EqualTo(360));
+            Assert.That(target.Damage.Health, Is.EqualTo(290));
+        }
+
+        [TestCase(-.178f, "Driver_Hatch_L")]
+        [TestCase(.178f, "Driver_Hatch_R")]
+        public void DriverHatchesHave32Mm(float x, string meshName)
+        {
+            var outward = target.transform.TransformDirection(new Vector3(0f, .919f, .394f).normalized);
+            Fire(At(x, 1.064f, 1.232f) + outward, -outward);
+            var hit = world.LastArmorResults[0].Contact;
+            Assert.That(hit.Surface.Visual.name, Is.EqualTo(meshName));
+            Assert.That(hit.Plate.Millimeters, Is.EqualTo(32f));
+            AssertTriangleNormal(hit);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(target.Damage.Health, Is.EqualTo(430));
+        }
+
+        [Test]
+        public void SameDriverShieldPointRespondsToArrivalAngle()
+        {
+            Assert.That(world.Trace(At(.15f, 1.298f, 2f), -target.transform.forward, 2f, player,
+                out var hit, out var plate), Is.True);
+            Assert.That(plate.Label, Is.EqualTo("Щиток мехвода"));
+            FireAtCosine(hit, .94f);
+            var direct = world.LastArmorResults[0];
+            AssertSamePoint(hit, direct.Contact);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            FireAtCosine(hit, .40f);
+            var oblique = world.LastArmorResults[0];
+            AssertSamePoint(hit, oblique.Contact);
+            Assert.That(direct.Contact.Plate.Effective(direct.Facing), Is.EqualTo(32f / .94f).Within(.5f));
+            Assert.That(oblique.Contact.Plate.Effective(oblique.Facing), Is.EqualTo(80f).Within(.5f));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(target.Damage.Health, Is.EqualTo(430));
+        }
+
+        [TestCase(-.39f, false)]
+        [TestCase(.39f, true)]
+        public void RoundedFrontCheeksHave72Mm(float x, bool rotateTurret)
+        {
+            var origin = At(x, 1.66f, 2f);
+            var direction = -target.transform.forward;
+            if (rotateTurret)
+            {
+                var turret = target.Mount.Turret;
+                var rest = turret.rotation;
+                target.Control(new WeaponCommand(target.transform.position + target.transform.right * 20f), .8f);
+                var turn = turret.rotation * Quaternion.Inverse(rest);
+                Assert.That(Quaternion.Angle(rest, turret.rotation), Is.GreaterThan(20f));
+                origin = turret.position + turn * (origin - turret.position);
+                direction = turn * direction;
+            }
+
+            Fire(origin, direction);
+            var result = world.LastArmorResults[0];
+            Assert.That(result.Contact.Surface.Visual.name, Is.EqualTo("Turret_Girod_Casting"));
+            AssertTriangleNormal(result.Contact);
+            Assert.That(result.Contact.Plate.Label, Is.EqualTo("Лоб башни"));
+            Assert.That(result.Contact.Plate.Millimeters, Is.EqualTo(72f));
+            Assert.That(result.Facing, Is.InRange(.49f, .64f));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            // Попадание по нормали отличает лобовую защиту от бортовой даже на скруглении.
+            var contact = result.Contact;
+            Fire(contact.Point + contact.Normal * .04f, -contact.Normal);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(target.Damage.Health, Is.EqualTo(500));
+        }
+
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void TurretSidesPenetrateAt38MmAndRicochetAtGrazingAngles(float side)
+        {
+            var origin = At(side * 2f, 1.66f, .30f);
+            var direction = -side * target.transform.right;
+            Assert.That(world.Trace(origin, direction, 2f, player, out var hit, out var plate), Is.True);
+            Assert.That(hit.Surface.Visual.name, Is.EqualTo("Turret_Girod_Casting"));
+            Assert.That(plate.Millimeters, Is.EqualTo(38f));
+            FireAtCosine(hit, .12f);
+            var glancing = world.LastArmorResults[0];
+            AssertSamePoint(hit, glancing.Contact);
+            Assert.That(glancing.Facing, Is.EqualTo(.12f).Within(.01f));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Ricochet));
+            Assert.That(target.Damage.Health, Is.EqualTo(500));
+            Fire(origin, direction);
+            AssertSamePoint(hit, world.LastArmorResults[0].Contact);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(target.Damage.Health, Is.EqualTo(430));
         }
 
         [TestCase(.002f)]
@@ -107,7 +196,8 @@ namespace Penetration.Tests
             var results = world.LastArmorResults;
             Assert.That(results.Count, Is.EqualTo(2));
             Assert.That(results[0].Impact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
-            Assert.That(results[0].Remaining, Is.LessThan(53f));
+            Assert.That(results[0].Remaining,
+                Is.EqualTo(68f - results[0].Contact.Plate.Effective(results[0].Facing)).Within(.01f));
             Assert.That(results[1].Impact.Outcome, Is.EqualTo(HitOutcome.Penetration));
         }
 
@@ -129,7 +219,30 @@ namespace Penetration.Tests
             Assert.That(target.Damage.Condition(ModuleId.RightTrack), Is.EqualTo(ModuleCondition.Damaged));
             Assert.That(target.Damage.Health, Is.EqualTo(500));
             Assert.That(world.LastArmorResults.Count, Is.EqualTo(2));
+            var results = world.LastArmorResults;
+            Assert.That(results[0].Remaining, Is.LessThan(results[1].Contact.Plate.Effective(results[1].Facing)));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+        }
+
+        [Test]
+        public void SelectedSa18RoundChangesOutcomeOnTheSameLayeredPoint()
+        {
+            var direction = -target.transform.right;
+            var origin = SideOverlap(direction);
+            Assert.That(player.Weapon.SelectedAmmo.Penetration, Is.EqualTo(68f));
+            Fire(origin, direction);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            var hull = world.LastArmorResults[1].Contact;
+
+            Assert.That(player.Weapon.Select(1), Is.True);
+            Assert.That(player.Weapon.SelectedAmmo.Penetration, Is.EqualTo(35f));
+            Fire(origin, direction);
+            var results = world.LastArmorResults;
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results[0].Impact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
+            AssertSamePoint(hull, results[1].Contact);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(target.Damage.Health, Is.EqualTo(430));
         }
 
         [Test]
@@ -160,6 +273,28 @@ namespace Penetration.Tests
         private MeshFilter FindMesh(string part) =>
             Array.Find(target.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == part);
 
+        private static void AssertSamePoint(CombatContact expected, CombatContact actual)
+        {
+            Assert.That(actual.Surface, Is.SameAs(expected.Surface));
+            Assert.That(actual.Plate, Is.SameAs(expected.Plate));
+            Assert.That(Vector3.Distance(expected.Point, actual.Point), Is.LessThan(.001f));
+        }
+
+        private static void AssertTriangleNormal(CombatContact hit)
+        {
+            hit.Surface.Read(hit.Triangle, out var a, out var b, out var c);
+            var visual = hit.Surface.Visual.transform;
+            var geometricNormal = Vector3.Cross(visual.TransformVector(b - a), visual.TransformVector(c - a)).normalized;
+            Assert.That(Vector3.Dot(geometricNormal, hit.Normal), Is.GreaterThan(.999f));
+        }
+
+        private void FireAtCosine(CombatContact hit, float cosine)
+        {
+            var tangent = Vector3.Cross(hit.Normal, target.transform.up).normalized;
+            var direction = -cosine * hit.Normal + Mathf.Sqrt(1f - cosine * cosine) * tangent;
+            Fire(hit.Point - direction * .02f, direction);
+        }
+
         private Vector3 SideOverlap(Vector3 direction)
         {
             // Ищем боковое перекрытие, где горизонтальный луч встречает и ходовую, и корпус под прямым углом.
@@ -178,12 +313,12 @@ namespace Penetration.Tests
             throw new AssertionException("No clear broadside overlap between right running gear and hull.");
         }
 
-        private void Fire(Vector3 origin, Vector3 direction, float step = .02f, float penetration = 68f)
+        private void Fire(Vector3 origin, Vector3 direction, float step = .02f, float? penetration = null)
         {
             world.ResetShots();
             var ammo = player.Weapon.SelectedAmmo;
             ammo.Drop = 0f;
-            ammo.Penetration = penetration;
+            ammo.Penetration = penetration ?? ammo.Penetration;
             world.Launch(player, ammo, origin, direction);
             for (var index = 0; index < Mathf.CeilToInt(ammo.Lifetime / step) + 1 && world.ActiveShells > 0; index++)
                 world.Step(step);

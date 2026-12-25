@@ -1,7 +1,6 @@
 using System;
 using Penetration.Combat;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Penetration.Vehicle
 {
@@ -183,16 +182,5 @@ namespace Penetration.Vehicle
                 seen ? target.PhysicsRotation * Vector3.forward : default, time, spottingRetention);
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void OpenBattleByDefault()
-        {
-            if (Application.isEditor || SceneManager.GetActiveScene().name != RangeScene) return;
-            var arguments = Environment.GetCommandLineArgs();
-            foreach (var argument in arguments)
-                if (argument is "-penetration-range" or "-penetration-smoke" or "-penetration-vehicle-smoke" or
-                    "-penetration-combat-smoke" or "-penetration-impact-review")
-                    return;
-            SceneManager.LoadSceneAsync(BattleScene);
-        }
     }
 }

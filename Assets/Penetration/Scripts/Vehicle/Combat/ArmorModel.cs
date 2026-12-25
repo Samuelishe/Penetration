@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Penetration.Combat
 {
@@ -29,7 +30,25 @@ namespace Penetration.Combat
         internal static float Facing(Vector3 direction, Vector3 normal) =>
             Mathf.Clamp01(Vector3.Dot(-direction, normal));
 
-        internal float Effective(float facing) => facing > 0f ? Millimeters / facing : float.PositiveInfinity;
+        internal float Effective(float facing) => ArmorResistance.EffectiveThickness(Millimeters, facing);
+    }
+
+    internal readonly struct ArmorResistance
+    {
+        internal readonly HitOutcome Outcome;
+        internal readonly float Effective, Margin;
+
+        internal ArmorResistance(float thickness, float facing, float penetration)
+        {
+            facing = Mathf.Clamp01(facing);
+            Effective = EffectiveThickness(thickness, facing);
+            Margin = penetration - Effective;
+            Outcome = facing < ArmorPlate.RicochetCosine ? HitOutcome.Ricochet :
+                Margin < 0f ? HitOutcome.Blocked : HitOutcome.Penetration;
+        }
+
+        internal static float EffectiveThickness(float thickness, float facing) =>
+            facing > 0f ? thickness / facing : float.PositiveInfinity;
     }
 
     [Serializable]
@@ -82,6 +101,7 @@ namespace Penetration.Combat
         private readonly List<ArmorSurface> surfaces = new();
         private float radius;
         internal bool HasSurfaces => surfaces.Count > 0;
+        internal IReadOnlyList<ArmorSurface> Surfaces => surfaces;
 
         internal ArmorModel(Transform root) => this.root = root;
 
@@ -134,7 +154,14 @@ namespace Penetration.Combat
         internal MeshFilter Visual { get; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearGeometry() => GeometryByMesh.Clear();
+        private static void ClearGeometry()
+        {
+            GeometryByMesh.Clear();
+            SceneManager.sceneUnloaded -= ClearSceneGeometry;
+            SceneManager.sceneUnloaded += ClearSceneGeometry;
+        }
+
+        private static void ClearSceneGeometry(Scene scene) => GeometryByMesh.Clear();
 
         internal ArmorSurface(CombatVehicle owner, MeshFilter visual, Func<Vector3, Vector3, int, ArmorPlate> select)
         {
@@ -159,6 +186,9 @@ namespace Penetration.Combat
         }
 
         internal ArmorPlate PlateAt(int triangle) => plates[triangle];
+        internal Bounds LocalBounds => bounds;
+        internal ReadOnlySpan<Vector3> Vertices => geometry.Vertices;
+        internal ReadOnlySpan<int> Indices => geometry.Indices;
 
         internal void Trace(Ray ray, float distance, HashSet<(CombatVehicle, ArmorPlate)> crossed,
             ref CombatContact closest, ref bool found)

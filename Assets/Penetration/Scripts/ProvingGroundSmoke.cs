@@ -4,6 +4,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using Penetration.Vehicle;
 
 namespace Penetration
 {
@@ -24,8 +25,9 @@ namespace Penetration
                 return;
             }
 
-            new GameObject("ProvingGround Smoke").AddComponent<ProvingGroundSmoke>()
-                .StartCoroutine(Capture(arguments[index + 1]));
+            GameModes.WhenLoaded(DuelMatch.RangeScene, () =>
+                new GameObject("ProvingGround Smoke").AddComponent<ProvingGroundSmoke>()
+                    .StartCoroutine(Capture(arguments[index + 1])));
         }
 
         private static IEnumerator Capture(string destination)

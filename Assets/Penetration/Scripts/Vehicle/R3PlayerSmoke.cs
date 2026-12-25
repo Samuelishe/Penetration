@@ -25,10 +25,13 @@ namespace Penetration.Vehicle
             var args = Environment.GetCommandLineArgs();
             var index = Array.IndexOf(args, "-penetration-combat-smoke");
             if (index < 0 || index + 1 >= args.Length) return;
-            var smoke = new GameObject("R3 native verification").AddComponent<R3PlayerSmoke>();
-            smoke.output = Path.GetFullPath(args[index + 1]);
-            smoke.combatOnly = Array.IndexOf(args, "-penetration-combat-only") >= 0;
-            smoke.StartCoroutine(smoke.Run());
+            GameModes.WhenLoaded(DuelMatch.RangeScene, () =>
+            {
+                var smoke = new GameObject("R3 native verification").AddComponent<R3PlayerSmoke>();
+                smoke.output = Path.GetFullPath(args[index + 1]);
+                smoke.combatOnly = Array.IndexOf(args, "-penetration-combat-only") >= 0;
+                smoke.StartCoroutine(smoke.Run());
+            });
         }
 
         private IEnumerator Run()

@@ -22,9 +22,12 @@ namespace Penetration.Vehicle
             var args = Environment.GetCommandLineArgs();
             var index = Array.IndexOf(args, "-penetration-impact-review");
             if (index < 0 || index + 1 >= args.Length) return;
-            var review = new GameObject("R3 impact review").AddComponent<R3ImpactReview>();
-            review.output = Path.GetFullPath(args[index + 1]);
-            review.StartCoroutine(review.Run());
+            GameModes.WhenLoaded(DuelMatch.RangeScene, () =>
+            {
+                var review = new GameObject("R3 impact review").AddComponent<R3ImpactReview>();
+                review.output = Path.GetFullPath(args[index + 1]);
+                review.StartCoroutine(review.Run());
+            });
         }
 
         private IEnumerator Run()

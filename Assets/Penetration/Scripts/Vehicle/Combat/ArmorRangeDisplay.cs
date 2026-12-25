@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -21,7 +22,6 @@ namespace Penetration.Combat
             world = combatWorld;
             player = shooter;
             lens = Camera.main;
-            world.SetArmorObserver(player);
         }
 
         private void LateUpdate()
@@ -121,3 +121,4 @@ namespace Penetration.Combat
         }
     }
 }
+#endif

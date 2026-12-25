@@ -473,7 +473,7 @@ namespace Penetration.Tests
 
             Shoot(center + target.transform.right * .15f, front);
             Assert.That(player.LastZone, Is.EqualTo("Щиток мехвода"));
-            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
 
             Shoot(center, front);
             Assert.That(player.LastZone, Is.EqualTo("Смотровая щель мехвода"));
@@ -487,7 +487,7 @@ namespace Penetration.Tests
             Shoot(hatchCenter + .055f * target.transform.right + .02f * front, target.transform.up);
             Assert.That(player.LastZone, Is.EqualTo("Верхний люк"));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
-            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum - 140));
+            Assert.That(target.Damage.Health, Is.EqualTo(target.Damage.Maximum - 210));
 
             void Shoot(Vector3 point, Vector3 outward)
             {
@@ -600,7 +600,7 @@ namespace Penetration.Tests
         }
 
         [Test]
-        public void FrontalShotsOutsideTheDriverSlitDoNotPenetrateTheUpperPlate()
+        public void FrontalShotsOnTheUpperPlateDoNotPenetrate()
         {
             var front = target.transform.forward;
             var origin = target.transform.TransformPoint(new Vector3(0f, 1.57f, 23f));
@@ -618,7 +618,7 @@ namespace Penetration.Tests
                         !surfaces.Fit(contact, direction, out var surface))
                         continue;
                     var point = target.transform.InverseTransformPoint(surface.Point);
-                    if (zone.Millimeters != 75f || Mathf.Abs(point.x) < .15f || point.y < 1.20f || point.y > 1.40f ||
+                    if (zone.Label != "Верхний лоб" || Mathf.Abs(point.x) < .15f || point.y < 1.20f || point.y > 1.40f ||
                         Vector3.Dot(surface.Normal, front) < .55f)
                         continue;
 
@@ -632,7 +632,7 @@ namespace Penetration.Tests
                             $"{zone.Label}: {surface.Visual.name} {point:F3} normal {target.transform.InverseTransformDirection(contact.Normal):F3}");
                 }
 
-            TestContext.WriteLine($"Frontal penetrations outside the visor slit: {penetrations}/{samples}");
+            TestContext.WriteLine($"Frontal penetrations on the upper plate: {penetrations}/{samples}");
             Assert.That(samples, Is.GreaterThan(100));
             Assert.That(penetrations, Is.Zero);
         }

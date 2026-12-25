@@ -145,7 +145,7 @@ namespace Penetration.Vehicle
                         : "";
             if (driver.Duel != null)
             {
-                hint.text = "R · новый бой    F2 · полигон";
+                hint.text = "R · новый бой    Esc · меню";
                 dead.text = driver.Duel.Outcome switch
                 {
                     DuelMatch.Result.Victory => "Победа  ·  R — новый бой",
@@ -158,7 +158,7 @@ namespace Penetration.Vehicle
             {
                 hint.text = driver.Range.AtServicePad && !driver.Range.ExerciseUsed
                     ? "T · учебное повреждение"
-                    : "R · сброс    F2 · бой 1×1    F4 · броня";
+                    : "R · сброс    Esc · меню";
                 dead.text = actor.IsDestroyed ? "Танк уничтожен  ·  R — сброс" : "";
             }
 

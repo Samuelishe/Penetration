@@ -6,10 +6,16 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Penetration/Scenes/MainMenu.unity
+    guid: 5a30e7666f7d4cfcb6d4958e5a0dc432
+  - enabled: 1
     path: Assets/Penetration/Scenes/ProvingGround.unity
     guid: 024a8389c4fd9ab4ead91dba5b2853b7
   - enabled: 1
     path: Assets/Penetration/Scenes/Duel.unity
     guid: 1655857cfc5581e4c9d9b32487e2247f
+  - enabled: 1
+    path: Assets/Penetration/Scenes/ArmorViewer.unity
+    guid: 5aafd286039e48e19eab86f3f1a6df8b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

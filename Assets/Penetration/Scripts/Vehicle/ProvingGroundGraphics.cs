@@ -50,13 +50,11 @@ namespace Penetration.Vehicle
                 Apply(false);
         }
 
-        public void Draw(float width, float height, Action resume)
+        public void Draw(float width, float height, Action back)
         {
             var rect = new Rect((width - 472f) * 0.5f, (height - 365f) * 0.5f, 472f, 365f);
-            var color = GUI.color;
-            GUI.color = new Color(.10f, .12f, .10f, .96f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = color;
+            ModeTheme.Fill(rect, ModeTheme.Panel);
+            ModeTheme.Fill(new Rect(rect.x, rect.y, rect.width, 3f), ModeTheme.Accent);
             GUILayout.BeginArea(new Rect(rect.x + 13f, rect.y + 10f, rect.width - 26f, rect.height - 20f));
             GUILayout.Label("Графические настройки");
             GUILayout.Space(5f);
@@ -85,7 +83,7 @@ namespace Penetration.Vehicle
             using (new GUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Применить")) Apply(true);
-                if (GUILayout.Button("Продолжить")) resume();
+                if (GUILayout.Button("Назад")) back();
             }
             GUILayout.EndArea();
         }

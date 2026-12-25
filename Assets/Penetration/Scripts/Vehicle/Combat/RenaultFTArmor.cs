@@ -6,6 +6,8 @@ namespace Penetration.Combat
     internal static class RenaultFTArmor
     {
         internal const string ProfileId = "renault-ft.girod.sa18";
+        private const float DriverArmor = 32f;
+        private const float FrontCheekSlope = .57735f; // cot(60°) от продольной оси башни.
         private static readonly ArmorPlate Hull = new("Корпус", 34f);
         private static readonly ArmorPlate UpperFront = new("Верхний лоб", 75f);
         private static readonly ArmorPlate LowerFront = new("Нижний лоб", 49f);
@@ -13,9 +15,9 @@ namespace Penetration.Combat
         private static readonly ArmorPlate EngineSide = new("Борт моторного отсека", 26f, ModuleId.Engine);
         private static readonly ArmorPlate EngineRear = new("Моторный отсек", 21f, ModuleId.Engine);
         private static readonly ArmorPlate EngineHatch = new("Крышка моторного отсека", 26f, ModuleId.Engine);
-        private static readonly ArmorPlate Visor = new("Щиток мехвода", 75f);
-        private static readonly ArmorPlate Slit = new("Смотровая щель мехвода", 32f);
-        private static readonly ArmorPlate DriverHatch = new("Люк мехвода", 56f);
+        private static readonly ArmorPlate Visor = new("Щиток мехвода", DriverArmor);
+        private static readonly ArmorPlate Slit = new("Смотровая щель мехвода", DriverArmor);
+        private static readonly ArmorPlate DriverHatch = new("Люк мехвода", DriverArmor);
         private static readonly ArmorPlate TurretFront = new("Лоб башни", 72f, ModuleId.Traverse);
         private static readonly ArmorPlate Turret = new("Башня", 38f, ModuleId.Traverse);
         private static readonly ArmorPlate TurretRear = new("Корма башни", 27f, ModuleId.Traverse);
@@ -29,6 +31,7 @@ namespace Penetration.Combat
 
         internal static void Bind(CombatVehicle owner, ArmorModel model)
         {
+            var turretCenter = owner.transform.InverseTransformPoint(owner.Mount.Turret.position);
             foreach (var filter in owner.GetComponentsInChildren<MeshFilter>())
             {
                 var visual = filter;
@@ -48,8 +51,7 @@ namespace Penetration.Combat
                         select = (_, _, _) => DriverHatch;
                         break;
                     case "Turret_Girod_Casting":
-                        select = (p, n, _) => p.z > .42f && n.z > .65f ? TurretFront :
-                            p.z < .10f && n.z < -.65f ? TurretRear : Turret;
+                        select = (point, normal, _) => CastingPlate(point, normal, turretCenter);
                         break;
                     case "Turret_Ring":
                     case "Cupola_Base":
@@ -79,6 +81,16 @@ namespace Penetration.Combat
                 }
                 model.Add(new ArmorSurface(owner, visual, select));
             }
+        }
+
+        private static ArmorPlate CastingPlate(Vector3 point, Vector3 normal, Vector3 turretCenter)
+        {
+            // Угол сектора задаётся положением щеки на отливке. Нормаль отделяет стенку от крыши.
+            var radial = point - turretCenter;
+            var frontCheek = radial.z > Mathf.Abs(radial.x) * FrontCheekSlope &&
+                             normal.z > 0f && Mathf.Abs(normal.y) < .76f;
+            if (frontCheek || point.z > .42f && normal.z > .65f) return TurretFront;
+            return point.z < .10f && normal.z < -.65f ? TurretRear : Turret;
         }
 
         private static ArmorPlate HullPlate(Vector3 point, Vector3 normal, int _)

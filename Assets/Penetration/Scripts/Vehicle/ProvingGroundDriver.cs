@@ -1,7 +1,6 @@
 using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace Penetration.Vehicle
 {
@@ -22,7 +21,6 @@ namespace Penetration.Vehicle
         private InputAction move, look, zoom, reset, diagnostics, escape, capture, camouflage;
         private InputAction[] ammoSlots;
         private InputAction repair, exercise;
-        private InputAction switchScene;
         private readonly FireInterlock trigger = new();
         private bool queuedFire;
         private int queuedSlot = -1;
@@ -35,7 +33,6 @@ namespace Penetration.Vehicle
         private bool paused;
         private float aimDistance, confirmedAimDistance, pendingAimDistance, pendingAimTime;
         private GUIStyle heading, text;
-        private ProvingGroundGraphics graphics;
         private RenaultFTVisuals visuals;
         private CombatVehicle observedTarget;
 
@@ -72,7 +69,6 @@ namespace Penetration.Vehicle
 
         private void Awake()
         {
-            graphics = new ProvingGroundGraphics();
             visuals = vehicle.GetComponent<RenaultFTVisuals>();
             startPosition = vehicle.transform.position;
             startRotation = vehicle.transform.rotation;
@@ -94,7 +90,6 @@ namespace Penetration.Vehicle
                     $"<Keyboard>/{slot + 1}");
             repair = actions.AddAction("Repair", InputActionType.Button, "<Keyboard>/4");
             exercise = actions.AddAction("Service exercise", InputActionType.Button, "<Keyboard>/t");
-            switchScene = actions.AddAction("Switch battle and range", InputActionType.Button, "<Keyboard>/f2");
         }
 
         private void OnEnable()
@@ -116,6 +111,9 @@ namespace Penetration.Vehicle
 
         private void Start()
         {
+            foreach (var terrain in Terrain.activeTerrains)
+                if (terrain.gameObject.scene == gameObject.scene)
+                    MapBoundary.Create(terrain);
             if (duel != null) orbit.Recenter(duel.PlayerOpeningYaw);
         }
 
@@ -204,13 +202,6 @@ namespace Penetration.Vehicle
 
             if (!HasControl)
                 return;
-
-            if (switchScene.WasPressedThisFrame())
-            {
-                var scene = duel == null ? DuelMatch.BattleScene : DuelMatch.RangeScene;
-                if (Application.CanStreamedLevelBeLoaded(scene)) SceneManager.LoadScene(scene);
-                return;
-            }
 
             if (diagnostics.WasPressedThisFrame())
                 DiagnosticsEnabled = !DiagnosticsEnabled;
@@ -329,7 +320,14 @@ namespace Penetration.Vehicle
 
             if (paused)
             {
-                graphics.Draw(width, height, Resume);
+                var panel = new Rect((width - 352f) * .5f, (height - 189f) * .5f, 352f, 189f);
+                ModeTheme.Fill(panel, ModeTheme.Panel);
+                ModeTheme.Fill(new Rect(panel.x, panel.y, panel.width, 3f), ModeTheme.Accent);
+                GUI.Label(new Rect(panel.x + 18f, panel.y + 16f, 316f, 27f), "Пауза", heading);
+                if (GUI.Button(new Rect(panel.x + 18f, panel.y + 53f, 316f, 43f), "Продолжить", ModeTheme.Button))
+                    Resume();
+                if (GUI.Button(new Rect(panel.x + 18f, panel.y + 110f, 316f, 43f), "Главное меню", ModeTheme.Button))
+                    GameModes.Load(GameModes.Menu);
             }
             else if (!HasControl)
             {

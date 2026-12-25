@@ -49,6 +49,13 @@
 - `Assets/Penetration/Tests/PlayMode/`, `eng/r1-smoke.ps1`, `Penetration.slnx` — испытания, Windows smoke и решение
   Rider.
 
+## Навигация и просмотр брони
+
+- `Assets/Penetration/Scenes/MainMenu.unity` — вход в игру и настройки. `Assets/Penetration/Scenes/ArmorViewer.unity`
+  — отдельная сцена просмотра брони и её каталог машин.
+- `Assets/Penetration/Scripts/Vehicle/ArmorViewer.cs` — управление просмотром. `Assets/Penetration/Scripts/Vehicle/Combat/ArmorRaster.cs`
+  — проекция боевой геометрии и послойный расчёт исхода.
+
 ## План дальнейшей структуры
 
 | Область          | Предполагаемый путь                              |
