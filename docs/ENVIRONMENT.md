@@ -27,6 +27,11 @@ Windows 11 Pro x64, Unity Hub 4.0.4, Unity Editor **6000.7.1f1 (d6f3d73be958)**,
 
 PowerShell 7.7.1, Python 3.15.3, Git 2.56.1.windows.2. Портативный Blender 5.2.5 LTS проверен запуском и применён для R2-PREVIEW. Целевой ПК указан выше.
 
+### Локальные инструменты на рабочем ПК
+
+- Blender 5.2.5 LTS находится в `%LOCALAPPDATA%\Programs\Blender\blender-5.2.5-windows-x64\blender.exe`.
+- Unity CLI 1.4.0 находится в `%LOCALAPPDATA%\Programs\Unity CLI\unity.exe`. Проектные команды используют редактор Unity из Hub. [Команды проекта](DEVELOPMENT.md)
+
 Официальные ориентиры (проверены при подготовке 24.12.2026; состояние версий меняется):
 - Unity 6.7 LTS: https://unity.com/blog/unity-6.7-lts-is-now-available
 - Unity releases: https://unity.com/releases/unity-6

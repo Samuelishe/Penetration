@@ -21,8 +21,9 @@
 Команда из корня проекта пересоздаёт `.blend` и `.fbx` и рендерит три ракурса в EEVEE на четырёх потоках.
 
 ```powershell
-& .\out\tools\blender\blender-5.2.5-windows-x64\blender.exe --background --factory-startup --threads 4 --python-exit-code 1 --python .\art-source\renault-ft\r2-preview\model.py -- --renders "$PWD/out/evidence/renault-ft/render"
-& .\out\tools\blender\blender-5.2.5-windows-x64\blender.exe --background --factory-startup --threads 4 --python-exit-code 1 --python .\art-source\renault-ft\r2-preview\verify_export.py -- .\art-source\renault-ft\r2-preview
+$blender = Join-Path $env:LOCALAPPDATA 'Programs/Blender/blender-5.2.5-windows-x64/blender.exe'
+& $blender --background --factory-startup --threads 4 --python-exit-code 1 --python .\art-source\renault-ft\r2-preview\model.py -- --renders "$PWD/out/evidence/renault-ft/render"
+& $blender --background --factory-startup --threads 4 --python-exit-code 1 --python .\art-source\renault-ft\r2-preview\verify_export.py -- .\art-source\renault-ft\r2-preview
 ```
 
 ## Проверка
@@ -31,7 +32,7 @@ Blender 5.2.5 LTS, рендеры 1000 × 660. После просмотра п�
 
 Габариты исходника 5,005 × 1,740 × 2,130 м. Повторный импорт FBX в Blender дал 5,003 × 1,740 × 2,130 м. Проверены 64 башмака, 18 опорных катков, слоты материалов траков, связи корпуса с башней и орудием и независимое движение их пивотов. Модель содержит 66 812 треугольников и 109 меш-объектов.
 
-До и после выделения библиотеки совпал отпечаток геометрии, иерархии и слотов материалов повторно импортированного FBX. На трёх ракурсах изменилось менее 0,1% цветовых каналов. Средняя абсолютная разница для каждого ракурса находилась в том же диапазоне, что и при повторном рендере исходного `.blend`. Проверку можно повторить с `verify_export.py -- <папка модели> --reference <папка принятого FBX и кадров> --renders <папка новых кадров>`. Логи и изображения находятся в `out/evidence/renault-ft/`.
+До и после выделения библиотеки совпал отпечаток геометрии, иерархии и слотов материалов повторно импортированного FBX. На трёх ракурсах изменилось менее 0,1% цветовых каналов. Средняя абсолютная разница для каждого ракурса находилась в том же диапазоне, что и при повторном рендере исходного `.blend`. Для нового сравнения экспортировать и отрендерить выбранную версию из Git, затем передать её результаты в `verify_export.py -- <папка модели> --reference <папка принятого FBX и кадров> --renders <папка новых кадров>`.
 
 В Unity проверены габариты 5,003 × 1,740 × 2,130 м, отдельный корпусной коллайдер и движение башни и орудия при неподвижном корпусе. `RenaultFTIntegration.cs` содержит команды построения и проверки префаба, запускавшиеся из временной папки `Editor`. Рабочий префаб `Assets/Penetration/Prefabs/Vehicles/RenaultFT.prefab` установлен на ProvingGround. Player с моделью открывался через Direct3D 11 и завершился кодом 0. Обшивка, мелкий крепёж и внешние детали установки выполнены по фотографиям с визуальной оценкой размеров. Управление, анимация ходовой, LOD и дальнейшая отделка относятся к следующим этапам.
 

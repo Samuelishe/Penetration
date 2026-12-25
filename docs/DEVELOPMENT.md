@@ -43,6 +43,6 @@ Smoke открывает окно 840 × 480, сохраняет кадр и л�
 
 В новом клоне выполнить `git lfs install --local` и `git lfs pull`. Форматы определены в `.gitattributes` и ASSET_PIPELINE. Проверить `git lfs status` и после фиксации `git lfs fsck --pointers`. Переписывание опубликованной истории согласуется отдельно. [Руководство Git LFS](https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs.adoc)
 
-Восстановление Git LFS из origin проверено отдельным клоном. Новые FBX, BLEND и бинарный TerrainData R1 сверены через отдельный индекс. Лог `out/evidence/r1/lfs-verification.log`.
+Восстановление Git LFS из origin проверено отдельным временным клоном. Новые FBX, BLEND и бинарный TerrainData R1 сверены через отдельный индекс. Результат зафиксирован в журнале этапа. [WORK_LOG](WORK_LOG.md)
 
 Поставка позже: standalone Windows x64, ZIP **всего нужного набора** Unity Player, не только exe, локальные сохранения через runtime path, THIRD_PARTY атрибуции. Проверить упаковку из чистого каталога, старт/выход. Изменение движка и пакетов — отдельный проверяемый checkpoint, не обновлять автоматически всякий раз при запуске.
