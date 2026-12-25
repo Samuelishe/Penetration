@@ -4,17 +4,27 @@ using UnityEngine;
 
 namespace Penetration.Combat
 {
+    internal enum ArmorViewMode { Armor, Modules, Crew }
+
     internal sealed class ArmorRaster : IDisposable
     {
-        internal const int Width = 320;
-        internal const int Height = 224;
+        internal const int Width = 480;
+        internal const int Height = 336;
         private const int Pixels = Width * Height;
         internal const float Borderline = 5f;
-        internal static readonly Color32 Penetration = new(96, 186, 151, 255);
-        internal static readonly Color32 Marginal = new(230, 186, 91, 255);
-        internal static readonly Color32 Blocked = new(204, 105, 83, 255);
-        internal static readonly Color32 Ricochet = new(123, 158, 223, 255);
-        internal static readonly Color32 External = new(179, 193, 182, 255);
+        internal static readonly Color32 Penetration = new(98, 169, 132, 255);
+        internal static readonly Color32 Marginal = new(221, 176, 97, 255);
+        internal static readonly Color32 Blocked = new(184, 104, 88, 255);
+        internal static readonly Color32 Ricochet = new(118, 142, 190, 255);
+        internal static readonly Color32 External = new(144, 163, 154, 255);
+        private static readonly Color32[] ComponentColors = {
+            new(204, 159, 97, 255), new(114, 165, 158, 255), new(171, 139, 185, 255),
+            new(214, 128, 100, 255), new(148, 170, 111, 255)
+        };
+        private static readonly int[] BoxTriangles = {
+            0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 2, 6, 0, 6, 4,
+            1, 5, 7, 1, 7, 3, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6
+        };
 
         internal readonly struct Inspection
         {
@@ -40,15 +50,23 @@ namespace Penetration.Combat
         {
             public ArmorPlate Plate;
             public float Depth, Facing;
+            public int Component;
 
             public readonly bool Precedes(Contact other) =>
-                other.Plate == null || Depth < other.Depth || Depth == other.Depth && Facing > other.Facing;
+                (other.Plate == null && other.Component == 0) || Depth < other.Depth ||
+                Depth == other.Depth && Facing > other.Facing;
         }
 
         private readonly Contact[] main = new Contact[Pixels];
         private readonly Dictionary<ArmorPlate, Contact[]> externalLayers = new();
         private readonly HashSet<(CombatVehicle, ArmorPlate)> crossed = new();
         private readonly Color32[] colors = new Color32[Pixels];
+        private readonly Color32[] display = new Color32[Pixels];
+        private readonly Contact[] interiors = new Contact[Pixels];
+        private readonly Vector3[] corners = new Vector3[8];
+        private readonly List<Inspection> stages = new();
+        private readonly List<DamageContact> contacts = new();
+        private readonly List<DamageContact> hover = new();
         private Contact[] layers = Array.Empty<Contact>();
         private Vector3[] projected = Array.Empty<Vector3>();
         private ArmorModel model;
@@ -58,7 +76,9 @@ namespace Penetration.Combat
         private float scale, minDepth, distance;
 
         public Texture2D Image { get; } = new(Width, Height, TextureFormat.RGBA32, false)
-            { name = "Armor collision view", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            { name = "Armor collision view", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        internal IReadOnlyList<Inspection> Stages => stages;
+        internal IReadOnlyList<DamageContact> Components => contacts;
 
         internal void Project(ArmorModel target, Quaternion angle)
         {
@@ -129,12 +149,12 @@ namespace Penetration.Combat
                         externalLayers.Add(plate, buffer = new Contact[Pixels]);
                     previous = plate;
                 }
-                DrawTriangle(projected[a], projected[b], projected[c], plate, facing, buffer);
+                DrawTriangle(projected[a], projected[b], projected[c],
+                    new Contact { Plate = plate, Facing = facing }, buffer);
             }
         }
 
-        private static void DrawTriangle(Vector3 a, Vector3 b, Vector3 c, ArmorPlate plate,
-            float facing, Contact[] buffer)
+        private static void DrawTriangle(Vector3 a, Vector3 b, Vector3 c, Contact hit, Contact[] buffer)
         {
             var area = Edge(a, b, c.x, c.y);
             if (Mathf.Abs(area) < .0001f) return;
@@ -151,7 +171,7 @@ namespace Penetration.Combat
                 var v = Edge(c, a, x + .5f, y + .5f) * inverseArea;
                 var w = 1f - u - v;
                 if (v < 0f || w < 0f) continue;
-                var hit = new Contact { Plate = plate, Facing = facing, Depth = u * a.z + v * b.z + w * c.z };
+                hit.Depth = u * a.z + v * b.z + w * c.z;
                 var pixel = y * Width + x;
                 if (hit.Precedes(buffer[pixel])) buffer[pixel] = hit;
             }
@@ -160,8 +180,9 @@ namespace Penetration.Combat
         private static float Edge(Vector3 a, Vector3 b, float x, float y) =>
             (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
 
-        internal void Shade(float penetration)
+        internal void Shade(float penetration, ArmorViewMode mode = ArmorViewMode.Armor, DamageLayout layout = null)
         {
+            if (mode != ArmorViewMode.Armor && layout != null) ProjectInteriors(mode, layout);
             for (var pixel = 0; pixel < Pixels; pixel++)
             {
                 var count = 0;
@@ -187,18 +208,22 @@ namespace Penetration.Combat
                     result = Evaluate(hit.Plate, hit.Facing, ref energy, penetration, layers[0].Plate.External);
                     if (result.Outcome != HitOutcome.ExternalModule) break;
                 }
-                colors[pixel] = result.Plate == null ? default : ColorFor(result, pixel);
+                colors[pixel] = mode == ArmorViewMode.Armor
+                    ? result.Plate == null ? default : ColorFor(result, layers[0].Facing)
+                    : InteriorColor(interiors[pixel], count == 0 ? default : layers[0]);
             }
-            Image.SetPixels32(colors);
+            SmoothIsolatedPixels();
+            Image.SetPixels32(display);
             Image.Apply(false);
         }
 
-        internal Inspection Inspect(Vector2 viewport, float penetration)
+        internal Inspection Inspect(Vector2 viewport, float penetration, DamageLayout layout = null,
+            Ammunition ammunition = default)
         {
+            stages.Clear();
+            contacts.Clear();
             if (model == null) return default;
-            var local = new Vector3(center.x + (viewport.x - .5f) * Width / scale,
-                center.y + (viewport.y - .5f) * Height / scale, minDepth);
-            var ray = new Ray(rotation * local, rotation * Vector3.forward);
+            var ray = RayAt(viewport);
             var energy = penetration;
             var result = default(Inspection);
             crossed.Clear();
@@ -211,8 +236,70 @@ namespace Penetration.Combat
                 var firstWasExternal = result.ExternalFirst || (result.Plate == null && hit.Plate.External);
                 result = Evaluate(hit.Plate, ArmorPlate.Facing(ray.direction, hit.Normal), ref energy, penetration,
                     firstWasExternal);
-                if (result.Outcome != HitOutcome.ExternalModule) return result;
+                stages.Add(result);
+                if (result.Outcome != HitOutcome.ExternalModule)
+                {
+                    if (layout != null && result.Outcome == HitOutcome.Penetration)
+                    {
+                        var resistance = new ArmorResistance(hit.Plate.Millimeters, result.Facing, energy);
+                        layout.Collect(hit.Point + ray.direction * .001f, ray.direction,
+                            layout.Reach(ammunition, resistance), contacts);
+                    }
+                    return result;
+                }
                 crossed.Add((hit.Owner, hit.Plate));
+            }
+        }
+
+        internal DamageContact? InspectComponent(Vector2 viewport, DamageLayout layout, bool crew)
+        {
+            var ray = RayAt(viewport);
+            layout.Collect(ray.origin, ray.direction, distance, hover);
+            foreach (var item in hover)
+                if (item.Crew == crew) return item;
+            return null;
+        }
+
+        private Ray RayAt(Vector2 viewport)
+        {
+            var local = new Vector3(center.x + (viewport.x - .5f) * Width / scale,
+                center.y + (viewport.y - .5f) * Height / scale, minDepth);
+            return new Ray(rotation * local, rotation * Vector3.forward);
+        }
+
+        private void ProjectInteriors(ArmorViewMode mode, DamageLayout layout)
+        {
+            Array.Clear(interiors, 0, interiors.Length);
+            if (mode == ArmorViewMode.Crew)
+            {
+                for (var index = 0; index < layout.Profile.Crew.Length; index++)
+                    DrawBox(layout.Profile.Crew[index].Volume, index + 1);
+                return;
+            }
+            for (var index = 0; index < layout.Profile.Modules.Length; index++)
+                foreach (var box in layout.Profile.Modules[index].Volumes) DrawBox(box, index + 1);
+
+            void DrawBox(LocalHitBox box, int index)
+            {
+                var matrix = view * layout.Matrix(box);
+                for (var i = 0; i < 8; i++)
+                {
+                    var signed = new Vector3((i & 1) == 0 ? -.5f : .5f, (i & 2) == 0 ? -.5f : .5f,
+                        (i & 4) == 0 ? -.5f : .5f);
+                    var point = matrix.MultiplyPoint3x4(box.Center + Vector3.Scale(signed, box.Size));
+                    corners[i] = new Vector3((point.x - center.x) * scale + Width * .5f,
+                        (point.y - center.y) * scale + Height * .5f, point.z);
+                }
+                for (var face = 0; face < BoxTriangles.Length; face += 3)
+                {
+                    var a = corners[BoxTriangles[face]];
+                    var b = corners[BoxTriangles[face + 1]];
+                    var c = corners[BoxTriangles[face + 2]];
+                    var normal = Vector3.Cross(b - a, c - a);
+                    normal.z /= scale;
+                    var facing = Mathf.Abs(Vector3.Dot(normal.normalized, new Vector3(.33f, .65f, .68f)));
+                    DrawTriangle(a, b, c, new Contact { Component = index, Facing = facing }, interiors);
+                }
             }
         }
 
@@ -229,7 +316,7 @@ namespace Penetration.Combat
             return new Inspection(plate, outcome, facing, resistance, spent, outer);
         }
 
-        private static Color32 ColorFor(Inspection result, int pixel)
+        private static Color32 ColorFor(Inspection result, float face)
         {
             var color = result.Outcome switch
             {
@@ -239,9 +326,39 @@ namespace Penetration.Combat
                 HitOutcome.Penetration => Penetration,
                 _ => Blocked
             };
-            if (result.ExternalFirst && (pixel % Width + pixel / Width) % 8 < 2)
-                color = Color32.Lerp(color, External, .63f);
-            return color;
+            if (result.ExternalFirst && result.Outcome != HitOutcome.ExternalModule)
+                color = Color32.Lerp(color, External, .32f);
+            return Tone(color, face);
+        }
+
+        private static Color32 InteriorColor(Contact hit, Contact armor)
+        {
+            if (hit.Component > 0)
+                return Tone(ComponentColors[(hit.Component - 1) % ComponentColors.Length], hit.Facing);
+            if (armor.Plate == null) return default;
+            var color = armor.Plate.External ? new Color32(87, 103, 95, 148) : new Color32(95, 121, 106, 159);
+            return Tone(color, armor.Facing);
+        }
+
+        private static Color32 Tone(Color32 color, float facing)
+        {
+            // Квантуем световой тон. Одиночные пиксели мелких выступов проще приглушить без размытия целых листов.
+            var tone = .78f + Mathf.Round(facing * 5f) * .044f;
+            return new Color32((byte)(color.r * tone), (byte)(color.g * tone), (byte)(color.b * tone), color.a);
+        }
+
+        private void SmoothIsolatedPixels()
+        {
+            System.Array.Copy(colors, display, colors.Length);
+            for (var y = 1; y < Height - 1; y++)
+            for (var x = 1; x < Width - 1; x++)
+            {
+                var pixel = y * Width + x;
+                var neighbor = colors[pixel - 1];
+                if (!neighbor.Equals(colors[pixel]) && neighbor.Equals(colors[pixel + 1]) &&
+                    neighbor.Equals(colors[pixel - Width]) && neighbor.Equals(colors[pixel + Width]))
+                    display[pixel] = neighbor;
+            }
         }
 
         public void Dispose() => UnityEngine.Object.Destroy(Image);

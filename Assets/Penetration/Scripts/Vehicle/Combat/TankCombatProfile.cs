@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Penetration.Combat
@@ -8,19 +10,30 @@ namespace Penetration.Combat
         public string Id;
         public WeaponDefinition MainWeapon;
         [Min(1)] public int Health = 280;
-        public float AutomaticRepair = 4.5f, RepairCooldown = 9f;
-        [Range(0, 1)] public float DamagedEngine = .62f, DisabledEngine = .22f;
-
-        [Range(0, 1)] public float DamagedTrack = .57f, DamagedTraverse = .48f;
+        public float RepairCooldown = 9f, ExtinguisherCooldown = 15f;
+        [Range(0, 1)] public float InteriorMinimumFraction = .4f, MinimumCrewEfficiency = .38f;
+        public ModuleSpec[] Modules = Array.Empty<ModuleSpec>();
+        public CrewSpec[] Crew = Array.Empty<CrewSpec>();
+        public Vector3 TurretDebrisSize = new(.85f, .55f, .85f);
+        public float TurretDebrisMass = 520f, TurretLaunchSpeed = 4.5f, TurretSpin = 3f;
 
         // Оценка наиболее уязвимого участка каждой проекции для выбора стойки ботом.
         public Vector3 TacticalHullArmor = new(49f, 34f, 21f);
 
-        public bool IsValid() => !string.IsNullOrWhiteSpace(Id) && Health > 0 &&
-                                 CombatNumbers.Positive(AutomaticRepair) && CombatNumbers.Positive(RepairCooldown) &&
-                                 DamagedEngine is > 0f and <= 1f && DisabledEngine is >= 0f &&
-                                 DisabledEngine <= DamagedEngine &&
-                                 DamagedTrack is > 0f and <= 1f && DamagedTraverse is > 0f and <= 1f &&
-                                 MainWeapon != null && MainWeapon.IsValid();
+        public bool IsValid()
+        {
+            if (string.IsNullOrWhiteSpace(Id) || Health <= 0 || MainWeapon == null || !MainWeapon.IsValid() ||
+                !CombatNumbers.Positive(RepairCooldown) || !CombatNumbers.Positive(ExtinguisherCooldown) ||
+                InteriorMinimumFraction is not (>= 0f and <= 1f) || MinimumCrewEfficiency is not (> 0f and <= 1f) ||
+                !CombatNumbers.Positive(TurretDebrisSize.x) || !CombatNumbers.Positive(TurretDebrisSize.y) ||
+                !CombatNumbers.Positive(TurretDebrisSize.z) || !CombatNumbers.Positive(TurretDebrisMass) ||
+                !CombatNumbers.Nonnegative(TurretLaunchSpeed) || !CombatNumbers.Nonnegative(TurretSpin) ||
+                Modules == null || Crew == null || !Array.TrueForAll(Crew, member => member != null && member.IsValid))
+                return false;
+            var ids = new HashSet<ModuleId>();
+            foreach (var module in Modules)
+                if (module == null || !module.IsValid || !ids.Add(module.Id)) return false;
+            return true;
+        }
     }
 }

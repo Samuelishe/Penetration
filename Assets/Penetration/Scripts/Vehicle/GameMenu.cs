@@ -166,7 +166,11 @@ namespace Penetration.Vehicle
                 border = new RectOffset(),
                 normal = { background = normal, textColor = Paper },
                 hover = { background = hover, textColor = Color.white },
-                active = { background = active, textColor = Color.white }
+                active = { background = active, textColor = Color.white },
+                onNormal = { background = active, textColor = Color.white },
+                onHover = { background = active, textColor = Color.white },
+                onActive = { background = active, textColor = Color.white },
+                onFocused = { background = active, textColor = Color.white }
             };
         }
 

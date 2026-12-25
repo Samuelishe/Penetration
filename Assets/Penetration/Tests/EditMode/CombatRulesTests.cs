@@ -16,7 +16,7 @@ namespace Penetration.Tests
         {
             ap = new Ammunition
             {
-                Id = "ap", Label = "ББ", Capacity = 2, Damage = 70, Penetration = 68,
+                Id = "ap", Label = "ББ", Capacity = 2, Damage = 70, ModuleDamage = 34, Penetration = 68,
                 Speed = 126, Drop = 6, Lifetime = 2.3f
             };
             he = ap;
@@ -30,6 +30,8 @@ namespace Penetration.Tests
             vehicle = ScriptableObject.CreateInstance<TankCombatProfile>();
             vehicle.Id = "test";
             vehicle.MainWeapon = weapon;
+            vehicle.Modules = UnityEditor.AssetDatabase.LoadAssetAtPath<TankCombatProfile>(
+                "Assets/Penetration/Data/RenaultFTCombat.asset").Modules;
         }
 
         [TearDown]
@@ -138,25 +140,49 @@ namespace Penetration.Tests
         }
 
         [Test]
-        public void DisabledModuleRestartsItsTimerAndKitRepairsOnlyDamagedModules()
+        public void CriticalModuleKeepsItsDeadlineAndKitRepairsItImmediately()
         {
             var state = new VehicleDamageState(vehicle);
-            state.DamageModule(ModuleId.LeftTrack);
-            state.DamageModule(ModuleId.LeftTrack);
-            state.Tick(vehicle.AutomaticRepair - .1f);
-            Assert.That(state.Repair(), Is.False);
-            Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Disabled));
-            state.DamageModule(ModuleId.LeftTrack);
-            Assert.That(state.Recovery(ModuleId.LeftTrack), Is.EqualTo(vehicle.AutomaticRepair));
-            state.Tick(vehicle.AutomaticRepair);
+            state.DamageModule(ModuleId.LeftTrack, 34f);
+            state.DamageModule(ModuleId.LeftTrack, 34f);
             Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Damaged));
+            state.DamageModule(ModuleId.LeftTrack, 34f);
+            Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Critical));
+            state.Tick(2f);
+            var deadline = state.Recovery(ModuleId.LeftTrack);
+            state.DamageModule(ModuleId.LeftTrack, 34f);
+            Assert.That(state.Recovery(ModuleId.LeftTrack), Is.EqualTo(deadline));
+            state.Tick(deadline);
+            Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Damaged));
+            state.DamageModule(ModuleId.LeftTrack, 100f);
+            Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Damaged));
+            state.Tick(3f);
+            state.DamageModule(ModuleId.LeftTrack, 100f);
+            Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Critical));
             Assert.That(state.Repair(), Is.True);
             Assert.That(state.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Sound));
-            state.DamageModule(ModuleId.Gun);
+            state.DamageModule(ModuleId.Gun, 34f);
             Assert.That(state.Repair(), Is.False);
             state.Tick(vehicle.RepairCooldown);
             Assert.That(state.Repair(), Is.True);
             Assert.That(state.Condition(ModuleId.Gun), Is.EqualTo(ModuleCondition.Sound));
+        }
+
+        [Test]
+        public void FireHasABoundedDurationAndCannotBeRefreshed()
+        {
+            var state = new VehicleDamageState(vehicle);
+            state.DamageModule(ModuleId.Engine, 100f);
+            state.Tick(2f);
+            var time = state.FireRemaining;
+            state.DamageModule(ModuleId.Engine, 30f);
+            state.DamageModule(ModuleId.FuelTank, 100f);
+            Assert.That(state.FireRemaining, Is.EqualTo(time));
+            state.Tick(30f);
+            Assert.That(state.FireRemaining, Is.Zero);
+            Assert.That(state.Health, Is.EqualTo(vehicle.Health - 35));
+            state.Tick(30f);
+            Assert.That(state.Health, Is.EqualTo(vehicle.Health - 35));
         }
 
         [Test]

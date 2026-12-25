@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Penetration.Combat
@@ -12,10 +13,16 @@ namespace Penetration.Combat
         [SerializeField] private ArmorBinding[] armorBindings = Array.Empty<ArmorBinding>();
         [SerializeField] private string label = "Renault FT";
         internal ArmorModel Armor { get; private set; }
+        internal DamageLayout Layout { get; private set; }
+        private readonly List<DamageContact> components = new();
         private Rigidbody body;
         private Renderer[] renders;
         private MaterialPropertyBlock burn;
         private float smokeTimer;
+        private Transform turretParent;
+        private Vector3 turretPosition;
+        private Quaternion turretRotation;
+        private GameObject turretDebris;
         public TankCombatProfile Profile => profile;
         public string Label => label;
         public GunMount Mount => mount;
@@ -24,12 +31,13 @@ namespace Penetration.Combat
         public WeaponState Weapon { get; private set; }
         public int Shots { get; private set; }
         public Impact LastImpact { get; private set; }
+        public Impact LastReceivedImpact { get; private set; }
         public string LastZone { get; private set; }
         public float FeedbackUntil { get; private set; }
         public float RepairedUntil { get; private set; }
         public Vector3 LastShotPosition { get; private set; }
         public Vector3 LastShotDirection { get; private set; }
-        public bool CanFire => !Damage.IsDestroyed && Damage.Condition(ModuleId.Gun) != ModuleCondition.Disabled;
+        public bool CanFire => !Damage.IsDestroyed && Damage.HasCrew && Damage.Factor(ModuleId.Gun) > 0f;
         public float RepairNormalized => Damage.RepairRemaining / profile.RepairCooldown;
         public bool IsDestroyed => Damage != null && Damage.IsDestroyed;
         internal MeshFilter[] SightingMeshes => sightingMeshes;
@@ -68,6 +76,7 @@ namespace Penetration.Combat
             burn = new MaterialPropertyBlock();
             burn.SetColor("_BaseColor", new Color(.20f, .19f, .17f, 1));
             Damage = new VehicleDamageState(profile);
+            Layout = new DamageLayout(profile, transform, mount == null ? null : mount.Turret);
             Damage.Destroyed += Burn;
             Weapon = new WeaponState(profile.MainWeapon);
         }
@@ -80,7 +89,11 @@ namespace Penetration.Combat
             if (World != null) World.Register(this);
         }
 
-        private void OnDestroy() => Attach(null);
+        private void OnDestroy()
+        {
+            Attach(null);
+            if (turretDebris != null) Destroy(turretDebris);
+        }
 
         public void ConfigureSighting(params MeshFilter[] meshes) => sightingMeshes = meshes;
 
@@ -96,11 +109,12 @@ namespace Penetration.Combat
         private void Update()
         {
             Advance(Time.deltaTime);
-            if (!IsDestroyed || !BattleVisible || World == null) return;
+            if ((!IsDestroyed && Damage.FireRemaining <= 0f) || !BattleVisible || World == null) return;
             smokeTimer -= Time.deltaTime;
             if (smokeTimer > 0f || Time.deltaTime <= 0f) return;
-            smokeTimer = .42f;
-            World.WreckSmoke(transform.position + transform.up * 1.6f);
+            smokeTimer = .22f;
+            if (IsDestroyed) World.WreckSmoke(transform.position + transform.up * 1.6f);
+            else World.FireEffect(FirePoint());
         }
 
         internal void Advance(float seconds)
@@ -116,22 +130,13 @@ namespace Penetration.Combat
             return true;
         }
 
+        public bool Extinguish() => Damage.Extinguish();
+
         public float DriveFactor(ModuleId side)
         {
             if (IsDestroyed) return 0f;
-            var engine = Damage.Condition(ModuleId.Engine) switch
-            {
-                ModuleCondition.Disabled => profile.DisabledEngine,
-                ModuleCondition.Damaged => profile.DamagedEngine,
-                _ => 1f
-            };
-            var track = Damage.Condition(side) switch
-            {
-                ModuleCondition.Disabled => 0f,
-                ModuleCondition.Damaged => profile.DamagedTrack,
-                _ => 1f
-            };
-            return engine * track;
+            return Damage.Factor(ModuleId.Engine) * Damage.Factor(ModuleId.FuelTank) * Damage.Factor(side) *
+                   Damage.CrewEfficiency(CrewRole.Driver);
         }
 
         public void Control(WeaponCommand command, float seconds) => Control(command, seconds, Vector3.zero);
@@ -139,18 +144,14 @@ namespace Penetration.Combat
         internal ShotSpread Control(WeaponCommand command, float seconds, Vector3 viewNormal)
         {
             if (IsDestroyed || seconds <= 0f) return default;
-            var turn = Damage.Condition(ModuleId.Traverse) switch
-            {
-                ModuleCondition.Disabled => 0f,
-                ModuleCondition.Damaged => profile.DamagedTraverse,
-                _ => 1f
-            };
+            var gunner = Damage.CrewEfficiency(CrewRole.Gunner);
+            var aimFactor = gunner * Damage.Factor(ModuleId.Gun);
             Weapon.Select(command.SelectSlot);
             var aim = ProjectileTrajectory.Elevate(mount.Muzzle.position, command.AimPoint, Weapon.SelectedAmmo);
-            mount.Aim(profile.MainWeapon, aim, turn, seconds);
+            mount.Aim(profile.MainWeapon, aim, aimFactor * Damage.Factor(ModuleId.Traverse), seconds, aimFactor);
             var damaged = Damage.Condition(ModuleId.Gun) == ModuleCondition.Damaged;
             Weapon.Aim(seconds, body == null ? 0f : body.linearVelocity.magnitude,
-                body == null ? 0f : body.angularVelocity.magnitude, mount.YawRate, mount.PitchRate, damaged);
+                body == null ? 0f : body.angularVelocity.magnitude, mount.YawRate, mount.PitchRate, damaged, gunner);
 
             var direction = mount.Direction;
             var muzzle = mount.Muzzle.position;
@@ -164,7 +165,8 @@ namespace Penetration.Combat
                 return spread;
             }
 
-            if (!Weapon.TryFire(spread, true, damaged, out var shotDirection)) return spread;
+            var loading = Damage.CrewEfficiency(CrewRole.Loader) * Damage.Factor(ModuleId.AmmoRack);
+            if (!Weapon.TryFire(spread, true, damaged, out var shotDirection, loading)) return spread;
             Shots++;
             LastShotPosition = muzzle;
             LastShotDirection = shotDirection;
@@ -179,11 +181,20 @@ namespace Penetration.Combat
                 if (renderer is MeshRenderer)
                     renderer.SetPropertyBlock(burn);
             mount?.SetRecoilAppearance(burn);
+            if (Damage.Cause == DestructionCause.Ammunition && mount != null) DetachTurret();
             if (BattleVisible) World?.WreckSmoke(transform.position + transform.up * 1.4f);
         }
 
         public void ResetCombat()
         {
+            if (turretDebris != null)
+            {
+                mount.Turret.SetParent(turretParent, false);
+                mount.Turret.SetLocalPositionAndRotation(turretPosition, turretRotation);
+                turretDebris.SetActive(false);
+                Destroy(turretDebris);
+                turretDebris = null;
+            }
             Damage.Reset();
             Weapon.Reset();
             mount?.ResetPose();
@@ -194,6 +205,7 @@ namespace Penetration.Combat
             Shots = 0;
             FeedbackUntil = RepairedUntil = 0f;
             LastImpact = default;
+            LastReceivedImpact = default;
             LastZone = null;
             LastShotPosition = LastShotDirection = Vector3.zero;
             smokeTimer = 0f;
@@ -203,13 +215,69 @@ namespace Penetration.Combat
         {
             var result = Damage.Apply(shot, zone.ProtectionAt(normal), Vector3.Dot(-shot.Direction, normal),
                 zone.Module);
-            return new Impact(result.Outcome, result.Damage, result.Module, result.ModuleState, this);
+            return result.Describe(this, shot.Ammunition.Label, zone.Label);
         }
 
         internal Impact Receive(Shot shot, ArmorPlate plate, float facing, ModuleId module)
         {
             var result = Damage.Apply(shot, plate.Millimeters, facing, module);
-            return new Impact(result.Outcome, result.Damage, result.Module, result.ModuleState, this);
+            return result.Describe(this, shot.Ammunition.Label, plate.Label);
+        }
+
+        internal Impact Receive(Shot shot, CombatContact contact, float facing,
+            HashSet<(CombatVehicle, ArmorPlate)> crossed)
+        {
+            var resistance = new ArmorResistance(contact.Plate.Millimeters, facing, shot.Ammunition.Penetration);
+            components.Clear();
+            if (resistance.Outcome == HitOutcome.Penetration && !IsDestroyed)
+                Layout.Collect(contact.Point + shot.Direction * .001f, shot.Direction,
+                    Layout.Reach(shot.Ammunition, resistance), components);
+            return Damage.Apply(shot, resistance, ModuleId.None, components, crossed, this)
+                .Describe(this, shot.Ammunition.Label, contact.Plate.Label);
+        }
+
+        internal string ModuleLabel(ModuleId module)
+        {
+            foreach (var spec in profile.Modules)
+                if (spec.Id == module) return spec.Label;
+            return "";
+        }
+
+        internal void Received(Impact impact) => LastReceivedImpact = impact;
+
+        internal bool OwnsCameraObstacle(Transform part) =>
+            part.IsChildOf(transform) || turretDebris != null && part.IsChildOf(turretDebris.transform);
+
+        private Vector3 FirePoint()
+        {
+            foreach (var spec in profile.Modules)
+                if (spec.Id == Damage.BurningModule && spec.Volumes.Length > 0)
+                {
+                    var box = spec.Volumes[0];
+                    return Layout.Matrix(box).MultiplyPoint3x4(box.Center) + transform.up * .55f;
+                }
+            return transform.position + transform.up;
+        }
+
+        private void DetachTurret()
+        {
+            var turret = mount.Turret;
+            turretParent = turret.parent;
+            turretPosition = turret.localPosition;
+            turretRotation = turret.localRotation;
+            turretDebris = new GameObject("Detached turret");
+            turretDebris.transform.SetPositionAndRotation(turret.position, transform.rotation);
+            turret.SetParent(turretDebris.transform, true);
+            var collider = turretDebris.AddComponent<BoxCollider>();
+            collider.size = profile.TurretDebrisSize;
+            collider.center = new Vector3(0f, collider.size.y * .65f, 0f);
+            var debris = turretDebris.AddComponent<Rigidbody>();
+            debris.mass = profile.TurretDebrisMass;
+            debris.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            debris.linearVelocity = (body == null ? Vector3.zero : body.linearVelocity) +
+                (transform.up + transform.right * .32f) * profile.TurretLaunchSpeed;
+            debris.angularVelocity = (transform.forward + transform.right * .33f) * profile.TurretSpin;
+            if (BattleVisible) World?.Detonation(turret.position);
         }
 
         internal void Report(Impact impact, string zone)

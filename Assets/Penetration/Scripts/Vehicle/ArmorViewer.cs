@@ -7,6 +7,7 @@ namespace Penetration.Vehicle
 {
     public sealed class ArmorViewer : MonoBehaviour
     {
+        private static readonly string[] Views = { "Пробитие", "Модули", "Экипаж" };
         [Serializable]
         private struct VehicleEntry
         {
@@ -28,13 +29,25 @@ namespace Penetration.Vehicle
         private bool projectionDirty = true, colorsDirty = true, dragging, leaving;
         private Vector2 pointer = new(-1f, -1f);
         private Vector2 sampledPointer = new(-2f, -2f);
+        private Vector2 componentPointer = new(-2f, -2f);
+        private Vector2 pinnedPointer, scroll;
+        private bool pinned;
+        private ArmorViewMode mode;
+        private DamageContact? component;
         private ArmorRaster.Inspection inspection;
         private GUIStyle heading, body;
 
         internal CombatVehicle Target => target;
         internal Ammunition Round => vehicles[shooterIndex].WeaponAt(weaponIndex).Slot(roundIndex);
         internal Texture2D CollisionImage => raster.Image;
-        internal ArmorRaster.Inspection Inspect(Vector2 viewport) => raster.Inspect(viewport, Round.Penetration);
+        internal ArmorRaster.Inspection Inspect(Vector2 viewport) =>
+            raster.Inspect(viewport, Round.Penetration, target.Layout, Round);
+        internal System.Collections.Generic.IReadOnlyList<DamageContact> ShotComponents => raster.Components;
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) dragging = false;
+        }
 
         private void Start()
         {
@@ -58,17 +71,25 @@ namespace Penetration.Vehicle
                 raster.Project(target.Armor, Quaternion.Euler(pitch, yaw, 0f));
                 projectionDirty = false;
                 colorsDirty = true;
-                nextRefresh = Time.unscaledTime + .08f;
+                nextRefresh = Time.unscaledTime + .085f;
             }
             if (colorsDirty)
             {
-                raster.Shade(Round.Penetration);
+                raster.Shade(Round.Penetration, mode, target.Layout);
                 colorsDirty = false;
                 sampledPointer = new Vector2(-2f, -2f);
+                componentPointer = sampledPointer;
             }
-            if ((sampledPointer - pointer).sqrMagnitude <= .000003f) return;
-            sampledPointer = pointer;
-            inspection = pointer.x < 0f ? default : Inspect(pointer);
+            var cursor = pinned ? pinnedPointer : pointer;
+            if ((sampledPointer - cursor).sqrMagnitude > .000003f)
+            {
+                sampledPointer = cursor;
+                inspection = cursor.x < 0f ? default : Inspect(cursor);
+            }
+            if ((componentPointer - pointer).sqrMagnitude <= .000003f) return;
+            componentPointer = pointer;
+            component = mode != ArmorViewMode.Armor && pointer.x >= 0f
+                ? raster.InspectComponent(pointer, target.Layout, mode == ArmorViewMode.Crew) : null;
         }
 
         private void SetTarget(int index)
@@ -79,6 +100,7 @@ namespace Penetration.Vehicle
                 Destroy(target.gameObject);
             }
             targetIndex = index;
+            pinned = false;
             var entry = vehicles[index];
             var staging = new GameObject("Armor target setup");
             staging.SetActive(false);
@@ -121,6 +143,13 @@ namespace Penetration.Vehicle
             colorsDirty = true;
         }
 
+        internal void SelectView(ArmorViewMode view)
+        {
+            mode = view;
+            colorsDirty = true;
+            scroll = default;
+        }
+
         internal void OpenMenu()
         {
             if (leaving) return;
@@ -150,13 +179,30 @@ namespace Penetration.Vehicle
         private void DrawModel(Rect panel)
         {
             ModeTheme.Fill(panel, ModeTheme.Panel);
-            var image = new Rect(panel.x + 8f, panel.y + 7f, panel.width - 16f, panel.height - 63f);
+            var tabs = new Rect(panel.x + 16f, panel.y + 11f, panel.width - 32f, 28f);
+            var index = GUI.SelectionGrid(tabs, (int)mode, Views, Views.Length, ModeTheme.Button);
+            if (index != (int)mode) SelectView((ArmorViewMode)index);
+            var image = new Rect(panel.x + 10f, panel.y + 47f, panel.width - 20f, panel.height - 108f);
             var ratio = ArmorRaster.Width / (float)ArmorRaster.Height;
             var size = Mathf.Min(image.width, image.height * ratio);
             var picture = new Rect(image.center.x - size * .5f, image.center.y - size / ratio * .5f, size, size / ratio);
             GUI.DrawTexture(picture, raster.Image);
             HandleOrbit(picture);
+            if (pinned)
+            {
+                var point = new Vector2(picture.x + picture.width * pinnedPointer.x,
+                    picture.y + picture.height * (1f - pinnedPointer.y));
+                ModeTheme.Fill(new Rect(point.x - 6f, point.y - 1f, 12f, 2f), ModeTheme.Accent);
+                ModeTheme.Fill(new Rect(point.x - 1f, point.y - 6f, 2f, 12f), ModeTheme.Accent);
+            }
 
+            if (mode != ArmorViewMode.Armor)
+            {
+                GUI.Label(new Rect(panel.x + 15f, panel.yMax - 38f, panel.width - 30f, 22f),
+                    mode == ArmorViewMode.Modules ? "Игровые объёмы внутренних модулей" : "Игровые позиции экипажа",
+                    ModeTheme.Secondary);
+                return;
+            }
             var legend = new Rect(panel.x + 14f, panel.yMax - 47f, panel.width * .29f, 18f);
             Legend(ref legend, ArmorRaster.Penetration, "Пробитие");
             Legend(ref legend, ArmorRaster.Marginal, "Запас ±5 мм");
@@ -175,6 +221,15 @@ namespace Penetration.Vehicle
             pointer = over
                 ? new Vector2((position.x - picture.x) / picture.width, 1f - (position.y - picture.y) / picture.height)
                 : new Vector2(-1f, -1f);
+            if (input.type == EventType.MouseDown && input.button == 1 && over)
+            {
+                pinned = !pinned;
+                pinnedPointer = pointer;
+                scroll = default;
+                sampledPointer = new Vector2(-2f, -2f);
+                input.Use();
+                return;
+            }
             if (input.type == EventType.MouseDown && input.button == 0 && over)
             {
                 dragging = true;
@@ -217,9 +272,10 @@ namespace Penetration.Vehicle
             next = Cycle("Снаряд", $"{Round.Label} · {Round.Penetration:F0} мм", roundIndex, weapon.SlotCount);
             if (next != roundIndex) SelectRound(next);
             GUILayout.Space(14f);
+            scroll = GUILayout.BeginScrollView(scroll, false, false);
             DrawInspection();
-            GUILayout.FlexibleSpace();
-            GUILayout.Label("ЛКМ + мышь · вращение\nНаведите курсор на поверхность", ModeTheme.Secondary);
+            GUILayout.EndScrollView();
+            GUILayout.Label("ЛКМ · вращение\nПКМ · закрепить попадание", ModeTheme.Secondary);
             GUILayout.EndArea();
         }
 
@@ -241,6 +297,22 @@ namespace Penetration.Vehicle
 
         private void DrawInspection()
         {
+            if (component is { } hit)
+            {
+                GUILayout.Label(target.Layout.Label(hit), body);
+                if (hit.Crew)
+                {
+                    var spec = target.Profile.Crew[hit.Index];
+                    GUILayout.Label($"{spec.Purpose}\nМакс. прочность {spec.Integrity:F0}", body);
+                }
+                else
+                {
+                    var spec = target.Profile.Modules[hit.Index];
+                    GUILayout.Label($"{spec.Purpose}\nМакс. прочность {spec.Integrity:F0}", body);
+                }
+                if (!pinned) return;
+                GUILayout.Space(7f);
+            }
             if (inspection.Plate == null)
             {
                 GUILayout.Label("Выберите точку на модели", body);
@@ -257,6 +329,16 @@ namespace Penetration.Vehicle
                 HitOutcome.Penetration => $"Пробитие · запас {inspection.Margin:F1} мм",
                 _ => $"Непробитие · не хватает {-inspection.Margin:F1} мм"
             }, body);
+            if (!pinned) return;
+            GUILayout.Space(7f);
+            foreach (var stage in raster.Stages)
+                GUILayout.Label($"{stage.Plate.Label} · " + (stage.Outcome == HitOutcome.ExternalModule
+                    ? $"остаток {stage.Margin:F1} мм" : stage.Outcome == HitOutcome.Penetration
+                        ? "пробитие" : stage.Outcome == HitOutcome.Ricochet ? "рикошет" : "остановил снаряд"),
+                    ModeTheme.Secondary);
+            foreach (var affected in raster.Components)
+                GUILayout.Label($"{target.Layout.Label(affected)} · −{(affected.Crew ? Round.CrewDamage : Round.ModuleDamage):F0}",
+                    ModeTheme.Secondary);
         }
 
         private static void Legend(ref Rect row, Color color, string label)

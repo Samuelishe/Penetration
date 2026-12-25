@@ -40,7 +40,7 @@ namespace Penetration.Vehicle
         private readonly BotBehaviorProfile profile;
         private readonly int decisionSeed;
         private readonly List<TacticalPlan> candidates = new();
-        private readonly RaycastHit[] hits = new RaycastHit[16];
+        private RaycastHit[] hits = new RaycastHit[16];
 
         public DuelTactics(PhysicsScene physics, Vector3[] positions, BotBehaviorProfile profile, System.Random random)
         {
@@ -196,17 +196,7 @@ namespace Penetration.Vehicle
             candidates.Add(new TacticalPlan(action, point, score + persistence + uncertainty));
         }
 
-        internal bool Occluded(Vector3 from, Vector3 to)
-        {
-            var segment = to - from;
-            if (segment.sqrMagnitude <= .01f) return false;
-            var count = physics.Raycast(from, segment.normalized, hits, segment.magnitude,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            for (var index = 0; index < count; index++)
-                if (hits[index].collider.attachedRigidbody == null)
-                    return true;
-            return false;
-        }
+        internal bool Occluded(Vector3 from, Vector3 to) => CombatCover.Occludes(physics, from, to, ref hits);
 
         public static Vector3 HullFacing(Vector3 toward, Vector3 current, Vector3 armor)
         {

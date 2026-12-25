@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -49,8 +50,44 @@ namespace Penetration.Vehicle
             viewer.SelectRound(1);
             yield return new WaitForSecondsRealtime(.16f);
             yield return Frame("Armor-HE");
+            viewer.Rotate(-25f, 11f);
+            viewer.SelectView(ArmorViewMode.Modules);
+            yield return new WaitForSecondsRealtime(.16f);
+            yield return Frame("InternalModules");
+            viewer.SelectView(ArmorViewMode.Crew);
+            yield return Frame("Crew");
             viewer.OpenMenu();
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == GameModes.Menu);
+            FindAnyObjectByType<GameMenu>().Open(DuelMatch.RangeScene);
+            yield return new WaitUntil(() => SceneManager.GetActiveScene().name == DuelMatch.RangeScene);
+            yield return null;
+            var player = FindAnyObjectByType<ProvingGroundRange>().Player;
+            player.Damage.DamageModule(ModuleId.FuelTank, player.Damage.Integrity(ModuleId.FuelTank));
+            player.Damage.DamageCrew(1, player.Weapon.SelectedAmmo.CrewDamage);
+            yield return new WaitForSecondsRealtime(.65f);
+            yield return Frame("DamageAndFire");
+            if (player.Damage.Health >= player.Damage.Maximum || !player.Extinguish() || !player.Repair())
+            {
+                Application.Quit(4);
+                yield break;
+            }
+            var shellDamage = player.Weapon.SelectedAmmo.ModuleDamage;
+            var orbit = FindAnyObjectByType<OrbitCamera>();
+            var cameraDistance = orbit.ActualDistance;
+            for (var strike = 0; strike < 4; strike++) player.Damage.DamageModule(ModuleId.AmmoRack, shellDamage);
+            if (player.Damage.Cause != DestructionCause.Ammunition ||
+                player.Mount.Turret.parent.GetComponent<Rigidbody>() == null)
+            {
+                Application.Quit(5);
+                yield break;
+            }
+            yield return new WaitForSecondsRealtime(.2f);
+            if (orbit.ActualDistance < cameraDistance - .5f)
+            {
+                Application.Quit(6);
+                yield break;
+            }
+            yield return Frame("Detonation");
             Debug.Log($"Mode smoke passed: {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceType}");
             Application.Quit(0);
 

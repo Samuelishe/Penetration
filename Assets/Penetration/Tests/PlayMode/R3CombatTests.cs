@@ -152,31 +152,26 @@ namespace Penetration.Tests
                 Object.DestroyImmediate(cover);
             }
 
-            player.Damage.DamageModule(ModuleId.Gun);
-            player.Damage.DamageModule(ModuleId.Gun);
+            player.Damage.DamageModule(ModuleId.Gun, 100f);
             player.Control(new WeaponCommand(aim, true), .02f);
             Assert.That(player.Shots, Is.Zero);
             Assert.That(player.Weapon.Remaining, Is.EqualTo(24));
         }
 
         [Test]
-        public void TrainingDamageChangesDriveAndRepairsInTwoStages()
+        public void TrainingDamageChangesDriveAndKitRepairsCriticalTrack()
         {
             Assert.That(range.ServiceExercise(), Is.True);
             Assert.That(player.Damage.Health, Is.EqualTo(player.Damage.Maximum - 54));
-            Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Disabled));
+            Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Critical));
             driver.Vehicle.SetCommand(new TrackCommand(1f, 1f));
             driver.Vehicle.Step(.02f);
             Assert.That(driver.Vehicle.LeftTrack.Command, Is.Zero);
             Assert.That(driver.Vehicle.RightTrack.Command, Is.EqualTo(1f));
             Assert.That(player.Repair(), Is.True);
             Assert.That(player.Damage.Condition(ModuleId.Gun), Is.EqualTo(ModuleCondition.Sound));
-            Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Disabled));
-            player.Advance(player.Profile.AutomaticRepair);
-            Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Damaged));
+            Assert.That(player.Damage.Condition(ModuleId.LeftTrack), Is.EqualTo(ModuleCondition.Sound));
             Assert.That(player.Repair(), Is.False);
-            player.Advance(player.Profile.RepairCooldown);
-            Assert.That(player.Repair(), Is.True);
             Assert.That(player.DriveFactor(ModuleId.LeftTrack), Is.EqualTo(1f));
             driver.ResetToStart();
             Assert.That(range.ExerciseUsed, Is.False);

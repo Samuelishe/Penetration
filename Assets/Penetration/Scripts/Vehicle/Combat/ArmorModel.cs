@@ -193,7 +193,8 @@ namespace Penetration.Combat
         internal void Trace(Ray ray, float distance, HashSet<(CombatVehicle, ArmorPlate)> crossed,
             ref CombatContact closest, ref bool found)
         {
-            if (!Visual.gameObject.activeInHierarchy) return;
+            if (!Visual.gameObject.activeInHierarchy ||
+                Owner.Damage.Cause == DestructionCause.Ammunition && !Visual.transform.IsChildOf(Owner.transform)) return;
             var inverse = Visual.transform.worldToLocalMatrix;
             var origin = inverse.MultiplyPoint3x4(ray.origin);
             var direction = inverse.MultiplyVector(ray.direction);

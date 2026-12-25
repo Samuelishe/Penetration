@@ -117,7 +117,8 @@ namespace Penetration.Vehicle
                 if (Mathf.Abs(segment.y) > .30f * Vector3.ProjectOnPlane(segment, Vector3.up).magnitude)
                     return false;
                 var count = physics.SphereCast(sectionStart + Vector3.up * 1.63f, clearance, segment.normalized,
-                    obstacles, segment.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    obstacles, segment.magnitude, Physics.DefaultRaycastLayers & Penetration.Combat.CombatCover.MovementLayers,
+                    QueryTriggerInteraction.Ignore);
                 for (var index = 0; index < count; index++)
                 {
                     var collider = obstacles[index].collider;

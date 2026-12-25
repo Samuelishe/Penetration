@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6024351167594497282}
+  - component: {fileID: 8164221003511980300}
   m_Layer: 0
   m_Name: FarmTractor
   m_TagString: Untagged
@@ -212,3 +213,15 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.685684, y: 1.7436004, z: 2.998072}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &8164221003511980300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 768105201186820909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad63653000614fb39f289fc3fc262e24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatCover

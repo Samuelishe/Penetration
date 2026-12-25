@@ -15,10 +15,153 @@ MonoBehaviour:
   Id: renault-ft.girod.sa18
   MainWeapon: {fileID: 11400000, guid: a3d6c276bd7c7fa4d8a13b784e3805c7, type: 2}
   Health: 500
-  AutomaticRepair: 4.5
   RepairCooldown: 9
-  DamagedEngine: 0.62
-  DisabledEngine: 0.22
-  DamagedTrack: 0.57
-  DamagedTraverse: 0.48
+  ExtinguisherCooldown: 15
+  InteriorMinimumFraction: 0.40
+  MinimumCrewEfficiency: 0.38
   TacticalHullArmor: {x: 49, y: 34, z: 21}
+  TurretDebrisSize: {x: 0.86, y: 0.62, z: 0.88}
+  TurretDebrisMass: 520
+  TurretLaunchSpeed: 4.5
+  TurretSpin: 3
+  Modules:
+  - Id: 1
+    Label: Двигатель
+    Purpose: Передаёт тягу гусеницам
+    Integrity: 124
+    DamagedAt: 90
+    CriticalAt: 25
+    RecoverTo: 55
+    RecoverySeconds: 7
+    RecoveryProtection: 1.5
+    DamagedFactor: 0.62
+    CriticalFactor: 0.22
+    OnCritical: 1
+    FireDuration: 5
+    FireDamagePerSecond: 7
+    Volumes:
+    - Anchor: 0
+      Center: {x: 0, y: 0.86, z: -1.15}
+      Size: {x: 0.61, y: 0.53, z: 1.05}
+  - Id: 2
+    Label: Левая гусеница
+    Purpose: Тяга левого борта
+    Integrity: 126
+    DamagedAt: 95
+    CriticalAt: 30
+    RecoverTo: 65
+    RecoverySeconds: 4.5
+    RecoveryProtection: 2.4
+    DamagedFactor: 0.74
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 0
+    FireDamagePerSecond: 0
+    Volumes: []
+  - Id: 3
+    Label: Правая гусеница
+    Purpose: Тяга правого борта
+    Integrity: 126
+    DamagedAt: 95
+    CriticalAt: 30
+    RecoverTo: 65
+    RecoverySeconds: 4.5
+    RecoveryProtection: 2.4
+    DamagedFactor: 0.74
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 0
+    FireDamagePerSecond: 0
+    Volumes: []
+  - Id: 4
+    Label: Орудие
+    Purpose: Выстрел, сведение и наведение
+    Integrity: 100
+    DamagedAt: 72
+    CriticalAt: 20
+    RecoverTo: 51
+    RecoverySeconds: 5.5
+    RecoveryProtection: 1
+    DamagedFactor: 0.79
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 0
+    FireDamagePerSecond: 0
+    Volumes:
+    - Anchor: 1
+      Center: {x: -0.015, y: 0.24, z: 0.38}
+      Size: {x: 0.3, y: 0.32, z: 0.3}
+    - Anchor: 1
+      Center: {x: -0.015, y: 0.24, z: 0.25}
+      Size: {x: 0.33, y: 0.27, z: 0.2}
+  - Id: 5
+    Label: Механизм башни
+    Purpose: Скорость поворота башни
+    Integrity: 103
+    DamagedAt: 74
+    CriticalAt: 22
+    RecoverTo: 50
+    RecoverySeconds: 6
+    RecoveryProtection: 1
+    DamagedFactor: 0.48
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 0
+    FireDamagePerSecond: 0
+    Volumes:
+    - Anchor: 1
+      Center: {x: 0, y: 0.035, z: 0}
+      Size: {x: 0.76, y: 0.16, z: 0.73}
+  - Id: 6
+    Label: Топливный бак
+    Purpose: Подача топлива двигателю
+    Integrity: 100
+    DamagedAt: 70
+    CriticalAt: 18
+    RecoverTo: 45
+    RecoverySeconds: 9
+    RecoveryProtection: 1
+    DamagedFactor: 0.93
+    CriticalFactor: 0.72
+    OnCritical: 1
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: -0.31, y: 0.7, z: -0.97}
+      Size: {x: 0.26, y: 0.36, z: 0.68}
+  - Id: 7
+    Label: Боеукладка
+    Purpose: Доступ к снарядам и скорость заряжания
+    Integrity: 128
+    DamagedAt: 91
+    CriticalAt: 32
+    RecoverTo: 59
+    RecoverySeconds: 10
+    RecoveryProtection: 1
+    DamagedFactor: 0.84
+    CriticalFactor: 0.63
+    OnCritical: 2
+    FireDuration: 0
+    FireDamagePerSecond: 0
+    Volumes:
+    - Anchor: 0
+      Center: {x: 0.27, y: 0.82, z: -0.34}
+      Size: {x: 0.31, y: 0.54, z: 0.65}
+  Crew:
+  - Label: Механик-водитель
+    Purpose: Управляет движением танка
+    Roles: 1
+    Integrity: 115
+    Volume:
+      Anchor: 0
+      Center: {x: 0, y: 1.03, z: 0.68}
+      Size: {x: 0.4, y: 0.55, z: 0.5}
+  - Label: Командир
+    Purpose: Наблюдает, наводит и заряжает SA18
+    Roles: 14
+    Integrity: 110
+    Volume:
+      Anchor: 1
+      Center: {x: 0.04, y: 0.32, z: -0.065}
+      Size: {x: 0.39, y: 0.52, z: 0.42}

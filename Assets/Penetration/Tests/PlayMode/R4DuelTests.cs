@@ -326,17 +326,12 @@ namespace Penetration.Tests
             Place(playerTracks, 0f, -65f, 0f);
             duel.Observe();
             Assert.That(duel.BotSight.Visible, Is.True);
-            duel.Opponent.Damage.DamageModule(ModuleId.Gun);
-            duel.Opponent.Damage.DamageModule(ModuleId.Gun);
+            duel.Opponent.Damage.DamageModule(ModuleId.Gun, 100f);
+            Assert.That(duel.Opponent.Damage.Condition(ModuleId.Gun), Is.EqualTo(ModuleCondition.Critical));
+            Assert.That(duel.Opponent.CanFire, Is.False);
             for (var index = 0; index < 210; index++) Step(move: false);
-            Assert.That(duel.Opponent.Damage.Condition(ModuleId.Gun), Is.EqualTo(ModuleCondition.Disabled));
-            Assert.That(duel.Opponent.Shots, Is.Zero);
-            Assert.That(duel.Opponent.Weapon.Remaining, Is.EqualTo(24));
-
-            for (var index = 0; index < 340 && duel.Opponent.Shots == 0; index++) Step(move: false);
             Assert.That(duel.Opponent.Damage.Condition(ModuleId.Gun), Is.EqualTo(ModuleCondition.Sound));
-            Assert.That(duel.Opponent.Shots, Is.EqualTo(1));
-            Assert.That(duel.Opponent.Weapon.Remaining, Is.EqualTo(23));
+            Assert.That(duel.Opponent.Damage.RepairRemaining, Is.GreaterThan(0f));
         }
 
         [Test]

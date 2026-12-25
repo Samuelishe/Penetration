@@ -44,6 +44,12 @@ namespace Penetration.Combat
                 surface = new Surface(contact.Surface.Visual, contact.Point, contact.Normal);
                 return true;
             }
+            var cover = CombatCover.VisualOf(contact.Collider);
+            if (cover != null && cover.sharedMesh.isReadable)
+            {
+                surface = new Surface(cover, contact.Point, contact.Normal);
+                return true;
+            }
             candidates.Clear();
             contact.Collider.transform.GetComponentsInChildren(false, candidates);
             return Find(contact.Point, direction, .55f, .50f, out surface) ||

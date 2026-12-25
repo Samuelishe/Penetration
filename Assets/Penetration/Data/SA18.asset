@@ -41,6 +41,9 @@ MonoBehaviour:
     Appearance: 0
     Capacity: 24
     Damage: 70
+    ModuleDamage: 34
+    CrewDamage: 32
+    InteriorReach: 3.8
     Penetration: 68
     Speed: 126
     Drop: 6
@@ -50,6 +53,9 @@ MonoBehaviour:
     Appearance: 1
     Capacity: 12
     Damage: 110
+    ModuleDamage: 44
+    CrewDamage: 40
+    InteriorReach: 2.1
     Penetration: 35
     Speed: 104
     Drop: 7.5

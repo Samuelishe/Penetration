@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Penetration.Combat
@@ -40,16 +39,18 @@ namespace Penetration.Combat
 
         public void Tick(float seconds) => Reload = Mathf.Max(0f, Reload - Mathf.Max(0f, seconds));
 
-        public void Aim(float seconds, float speed, float hullTurn, float turretTurn, float gunTurn, bool damaged)
+        public void Aim(float seconds, float speed, float hullTurn, float turretTurn, float gunTurn, bool damaged,
+            float accuracy = 1f)
         {
-            settledSpread = Mathf.Min(definition.MaximumSpread, definition.MinimumSpread + (damaged ? definition.DamagedSpread : 0f));
+            settledSpread = Mathf.Min(definition.MaximumSpread,
+                (definition.MinimumSpread + (damaged ? definition.DamagedSpread : 0f)) / Mathf.Max(.05f, accuracy));
             var target = Mathf.Min(definition.MaximumSpread, settledSpread + Mathf.Abs(speed) * definition.MoveSpread +
                 Mathf.Abs(hullTurn) * definition.HullTurnSpread + Mathf.Abs(turretTurn) * definition.TraverseSpread +
                 Mathf.Abs(gunTurn) * definition.PitchSpread);
             Spread = Mathf.Max(target, Mathf.MoveTowards(Spread, target, definition.Recovery * Mathf.Max(0f, seconds)));
         }
 
-        internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction)
+        internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction, float loading = 1f)
         {
             direction = spread.Direction;
             if (!permitted || !Loaded || spread.Radius <= 0f)
@@ -68,7 +69,8 @@ namespace Penetration.Combat
             var offset = .999f * radius * new Vector2(Mathf.Cos(theta), Mathf.Sin(theta));
             direction = spread.LaunchDirection(offset, SelectedAmmo);
             counts[Selected]--;
-            ReloadDuration = Reload = definition.ReloadSeconds * (damaged ? definition.DamagedReloadFactor : 1f);
+            ReloadDuration = Reload = definition.ReloadSeconds * (damaged ? definition.DamagedReloadFactor : 1f) /
+                                       Mathf.Max(.05f, loading);
             Spread = Mathf.Min(definition.MaximumSpread, Spread + definition.ShotBloom);
             return true;
         }
@@ -81,90 +83,6 @@ namespace Penetration.Combat
             Reload = 0f;
             ReloadDuration = definition.ReloadSeconds;
             Spread = settledSpread = definition.MinimumSpread;
-        }
-    }
-
-    public sealed class VehicleDamageState
-    {
-        private readonly TankCombatProfile profile;
-        private readonly ModuleCondition[] conditions = new ModuleCondition[(int)ModuleId.Traverse + 1];
-        private readonly HashSet<int> processed = new();
-        private readonly float[] recovery = new float[(int)ModuleId.Traverse + 1];
-
-        public event Action Destroyed;
-        public int Health { get; private set; }
-        public int Maximum => profile.Health;
-        public bool IsDestroyed => Health == 0;
-        public float RepairRemaining { get; private set; }
-        public ModuleCondition Condition(ModuleId module) => conditions[(int)module];
-        public float Recovery(ModuleId module) => recovery[(int)module];
-
-        public VehicleDamageState(TankCombatProfile profile)
-        {
-            this.profile = profile;
-            Reset();
-        }
-
-        public Impact Apply(Shot shot, float protection, float facing, ModuleId module)
-        {
-            if (IsDestroyed || !processed.Add(shot.Id)) return new Impact(HitOutcome.Blocked);
-            var resistance = new ArmorResistance(protection, facing, shot.Ammunition.Penetration);
-            if (resistance.Outcome != HitOutcome.Penetration) return new Impact(resistance.Outcome);
-            if (module != ModuleId.None) DamageModule(module);
-            var loss = Mathf.Min(Health, Mathf.Max(0, shot.Ammunition.Damage));
-            Health -= loss;
-            if (IsDestroyed) Destroyed?.Invoke();
-            return new Impact(IsDestroyed ? HitOutcome.Destroyed : HitOutcome.Penetration, loss,
-                module, Condition(module));
-        }
-
-        public void DamageModule(ModuleId module)
-        {
-            var index = (int)module;
-            if (IsDestroyed || index == 0) return;
-            if (conditions[index] == ModuleCondition.Sound)
-                conditions[index] = ModuleCondition.Damaged;
-            else
-            {
-                conditions[index] = ModuleCondition.Disabled;
-                recovery[index] = profile.AutomaticRepair;
-            }
-        }
-
-        public void Tick(float seconds)
-        {
-            if (IsDestroyed) return;
-            seconds = Mathf.Max(0f, seconds);
-            RepairRemaining = Mathf.Max(0f, RepairRemaining - seconds);
-            for (var index = 1; index < conditions.Length; index++)
-            {
-                if (conditions[index] != ModuleCondition.Disabled) continue;
-                recovery[index] = Mathf.Max(0f, recovery[index] - seconds);
-                if (recovery[index] == 0f) conditions[index] = ModuleCondition.Damaged;
-            }
-        }
-
-        public bool Repair()
-        {
-            if (IsDestroyed || RepairRemaining > 0f) return false;
-            var repaired = false;
-            for (var index = 1; index < conditions.Length; index++)
-            {
-                if (conditions[index] != ModuleCondition.Damaged) continue;
-                conditions[index] = ModuleCondition.Sound;
-                repaired = true;
-            }
-            if (repaired) RepairRemaining = profile.RepairCooldown;
-            return repaired;
-        }
-
-        public void Reset()
-        {
-            Health = Maximum;
-            RepairRemaining = 0f;
-            processed.Clear();
-            Array.Clear(conditions, 0, conditions.Length);
-            Array.Clear(recovery, 0, recovery.Length);
         }
     }
 }

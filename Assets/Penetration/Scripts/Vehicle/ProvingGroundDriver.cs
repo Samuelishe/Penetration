@@ -20,7 +20,7 @@ namespace Penetration.Vehicle
         private InputActionMap actions;
         private InputAction move, look, zoom, reset, diagnostics, escape, capture, camouflage;
         private InputAction[] ammoSlots;
-        private InputAction repair, exercise;
+        private InputAction repair, extinguisher, hitLog, exercise;
         private readonly FireInterlock trigger = new();
         private bool queuedFire;
         private int queuedSlot = -1;
@@ -52,6 +52,7 @@ namespace Penetration.Vehicle
         public bool CoverBetweenGunAndTarget { get; private set; }
         public bool Paused => paused;
         public bool DiagnosticsEnabled { get; private set; }
+        internal bool HitLogEnabled { get; private set; }
         public bool HasControl => focused && captured && !paused;
         public bool WindowFocused => focused;
         public int FocusLossCount { get; private set; }
@@ -89,6 +90,8 @@ namespace Penetration.Vehicle
                 ammoSlots[slot] = actions.AddAction($"Ammunition {slot + 1}", InputActionType.Button,
                     $"<Keyboard>/{slot + 1}");
             repair = actions.AddAction("Repair", InputActionType.Button, "<Keyboard>/4");
+            extinguisher = actions.AddAction("Extinguish", InputActionType.Button, "<Keyboard>/5");
+            hitLog = actions.AddAction("Hit log", InputActionType.Button, "<Keyboard>/h");
             exercise = actions.AddAction("Service exercise", InputActionType.Button, "<Keyboard>/t");
         }
 
@@ -205,6 +208,7 @@ namespace Penetration.Vehicle
 
             if (diagnostics.WasPressedThisFrame())
                 DiagnosticsEnabled = !DiagnosticsEnabled;
+            if (hitLog.WasPressedThisFrame()) HitLogEnabled = !HitLogEnabled;
             if (reset.WasPressedThisFrame())
             {
                 ResetToStart();
@@ -227,6 +231,7 @@ namespace Penetration.Vehicle
                 if (ammoSlots[slot].WasPressedThisFrame())
                     queuedSlot = slot;
             if (repair.WasPressedThisFrame()) Combat.Repair();
+            if (extinguisher.WasPressedThisFrame()) Combat.Extinguish();
             if (combatRange != null && exercise.WasPressedThisFrame()) combatRange.ServiceExercise();
         }
 

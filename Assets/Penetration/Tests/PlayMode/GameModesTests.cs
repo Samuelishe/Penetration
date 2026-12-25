@@ -50,6 +50,26 @@ namespace Penetration.Tests
             yield return new WaitForSecondsRealtime(.15f);
             Assert.That(viewer.CollisionImage.GetPixels32().SequenceEqual(changed), Is.False);
 
+            viewer.SelectRound(0);
+            viewer.SelectView(ArmorViewMode.Modules);
+            yield return null;
+            var modules = viewer.CollisionImage.GetPixels32();
+            Assert.That(modules.Count(pixel => pixel.a == 255), Is.GreaterThan(1000));
+            viewer.SelectView(ArmorViewMode.Crew);
+            yield return null;
+            var crew = viewer.CollisionImage.GetPixels32();
+            Assert.That(crew.Count(pixel => pixel.a == 255), Is.GreaterThan(1000));
+            Assert.That(crew.SequenceEqual(modules), Is.False);
+            var reachesCrew = false;
+            for (var y = .35f; y <= .7f && !reachesCrew; y += .025f)
+            for (var x = .3f; x <= .7f && !reachesCrew; x += .025f)
+            {
+                var sample = viewer.Inspect(new Vector2(x, y));
+                reachesCrew = sample.Outcome == HitOutcome.Penetration &&
+                              viewer.ShotComponents.Any(component => component.Crew);
+            }
+            Assert.That(reachesCrew, Is.True, "The shot preview must trace beyond penetrated armor into the crew.");
+
             viewer.OpenMenu();
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == GameModes.Menu);
             yield return null;

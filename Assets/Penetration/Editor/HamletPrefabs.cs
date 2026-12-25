@@ -45,6 +45,8 @@ namespace Penetration.EditorTools
                         bounds.Encapsulate(renderer.bounds);
                     }
                     Configure(root, renderers, bounds);
+                    if (name is not ("HayStack" or "WoodCrate"))
+                        root.AddComponent<Penetration.Combat.CombatCover>();
                     if (PrefabUtility.SaveAsPrefabAsset(root, Prefabs + name + ".prefab") == null)
                         throw new InvalidOperationException($"Cannot save hamlet prefab {name}.");
                     Debug.Log($"R4 hamlet {name}: bounds={bounds.size:F2}, meshes={renderers.Length}");

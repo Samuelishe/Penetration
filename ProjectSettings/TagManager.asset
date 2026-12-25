@@ -15,8 +15,8 @@ TagManager:
   - 
   - VehicleDebris
   - CombatHit
-  - 
-  - 
+  - MovementProxy
+  - BallisticSurface
   - 
   - 
   - 

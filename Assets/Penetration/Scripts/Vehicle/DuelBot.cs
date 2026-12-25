@@ -93,10 +93,13 @@ namespace Penetration.Vehicle
                 Navigate(contact, known, gunner.HasShotLane, position, forward, now, dt);
             }
 
-            if (actor.Damage.Condition(ModuleId.Gun) == ModuleCondition.Damaged ||
-                actor.Damage.Condition(ModuleId.LeftTrack) == ModuleCondition.Damaged ||
-                actor.Damage.Condition(ModuleId.RightTrack) == ModuleCondition.Damaged)
+            if (actor.Damage.FireRemaining > 0f) actor.Extinguish();
+            foreach (var module in actor.Profile.Modules)
+            {
+                if (actor.Damage.Condition(module.Id) == ModuleCondition.Sound) continue;
                 actor.Repair();
+                break;
+            }
         }
 
         private void Navigate(BattleContact contact, bool known, bool aimLane, Vector3 position, Vector3 forward,

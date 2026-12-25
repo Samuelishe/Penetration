@@ -72,6 +72,20 @@ namespace Penetration.Combat
             wreck ? new Color(.13f, .12f, .11f, .86f) : new Color(.44f, .41f, .36f, .65f),
             7, wreck ? .80f : .36f, wreck ? 2.1f : .95f);
 
+        internal void Fire(Vector3 point)
+        {
+            Emit(flash, point, Vector3.up * 1.45f, new Color(1f, .42f, .08f, .82f), 5, .42f, .46f);
+            Emit(cloud, point + Vector3.up * .26f, Vector3.up * 1.25f,
+                new Color(.24f, .19f, .15f, .76f), 5, .61f, 1.36f);
+        }
+
+        internal void Explosion(Vector3 point)
+        {
+            Emit(flash, point, Vector3.up * 4f, new Color(1f, .53f, .12f), 18, 1.28f, .54f);
+            Emit(sparks, point, Vector3.up * 7f, brass, 68, .13f, .78f);
+            Emit(cloud, point, Vector3.up * 3f, new Color(.20f, .15f, .12f, .9f), 35, 1.45f, 2.3f);
+        }
+
         private static void Emit(ParticleSystem system, Vector3 point, Vector3 motion, Color color, int count,
             float size, float life)
         {

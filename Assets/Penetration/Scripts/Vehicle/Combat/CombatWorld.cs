@@ -150,23 +150,32 @@ namespace Penetration.Combat
                 }
 
                 if (!plate.External)
-                    outcome = hit.Owner.Receive(shot, plate, facing, module);
+                    outcome = hit.Owner.Receive(shot, hit, facing, shell.Crossed);
                 else
                 {
                     var resistance = new ArmorResistance(plate.Millimeters, facing, shell.Penetration);
                     outcome = new Impact(resistance.Outcome, victim: hit.Owner);
                     if (resistance.Outcome == HitOutcome.Penetration)
                     {
-                        hit.Owner.Damage.DamageModule(module);
+                        var dealt = hit.Owner.Damage.DamageModule(module, ammo.ModuleDamage);
                         shell.Crossed ??= new();
                         shell.Crossed.Add((hit.Owner, plate));
                         shell.Penetration = resistance.Margin;
                         outcome = new Impact(HitOutcome.ExternalModule, 0, plate.Module,
-                            hit.Owner.Damage.Condition(plate.Module), hit.Owner);
+                            hit.Owner.Damage.Condition(plate.Module), hit.Owner, ammo.Label, plate.Label,
+                            dealt > 0f ? $"{hit.Owner.ModuleLabel(module)} −{dealt:0}" : null);
                         shell.Shooter?.Report(outcome, plate.Label);
                         stopped = false;
                     }
                 }
+                var detail = outcome.Components;
+                if (!plate.External && shell.ArmorResults != null)
+                    foreach (var previous in shell.ArmorResults)
+                        if (previous.Contact.Owner == hit.Owner && !string.IsNullOrWhiteSpace(previous.Impact.Components))
+                            detail = string.IsNullOrWhiteSpace(detail) ? previous.Impact.Components :
+                                previous.Impact.Components + ", " + detail;
+                outcome = outcome.Describe(hit.Owner, ammo.Label, plate.Label, detail);
+                hit.Owner.Received(outcome);
                 shell.ArmorResults ??= new();
                 shell.ArmorResults.Add(new ArmorResult(hit, facing, stopped ? 0f : shell.Penetration, outcome));
             }
@@ -195,14 +204,7 @@ namespace Penetration.Combat
             if (distance <= 0f || forward.sqrMagnitude < .00001f) return false;
             var ray = new Ray(origin, forward);
             var found = false;
-            int count;
-            do
-            {
-                count = scenePhysics.Raycast(origin, ray.direction, hits, distance, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore);
-                if (count < hits.Length) break;
-                System.Array.Resize(ref hits, hits.Length * 2);
-            } while (true);
+            var count = CombatCover.Cast(scenePhysics, origin, ray.direction, distance, ref hits);
 
             for (var index = 0; index < count; index++)
             {
@@ -231,7 +233,7 @@ namespace Penetration.Combat
         {
             const float radius = .032f;
             var count = scenePhysics.OverlapSphere(muzzle, radius, overlaps,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                CombatCover.ShotLayers, QueryTriggerInteraction.Ignore);
             var inCover = false;
             for (var index = 0; index < count; index++)
             {
@@ -278,11 +280,12 @@ namespace Penetration.Combat
             return false;
         }
 
-        internal void TrainingImpact(CombatVehicle player, ModuleId module, int damage)
+        internal void TrainingImpact(CombatVehicle player, ModuleId module, int damage, float moduleDamage)
         {
             var direction = player.transform.right;
             var point = player.transform.position + player.transform.up;
-            var ammo = new Ammunition { Damage = damage, Penetration = 1f };
+            var ammo = new Ammunition { Label = "Учебный удар", Damage = damage, ModuleDamage = moduleDamage,
+                Penetration = 1f };
             var shot = new Shot(++nextShotId, ammo, point, direction);
             player.Damage.Apply(shot, 1f, 1f, module);
             effects?.Hit(HitOutcome.Penetration, point, -direction);
@@ -331,5 +334,7 @@ namespace Penetration.Combat
         private void OnDestroy() => decals?.Dispose();
 
         public void WreckSmoke(Vector3 position) => effects?.Smoke(position, true);
+        internal void FireEffect(Vector3 position) => effects?.Fire(position);
+        internal void Detonation(Vector3 position) => effects?.Explosion(position);
     }
 }

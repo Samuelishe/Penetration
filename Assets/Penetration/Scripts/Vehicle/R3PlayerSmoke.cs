@@ -187,7 +187,7 @@ namespace Penetration.Vehicle
             yield return Await(() => driver.Range.ExerciseUsed, 9f);
             Check(driver.Range.ExerciseUsed && target.Damage.Health == target.Damage.Maximum && driver.Range.World.ImpactCount(target) == 0 &&
                 player.Weapon.Count(0) == 24 &&
-                player.Damage.Health == player.Damage.Maximum - 54 && player.Damage.Condition(ModuleId.LeftTrack) == ModuleCondition.Disabled &&
+                player.Damage.Health == player.Damage.Maximum - 54 && player.Damage.Condition(ModuleId.LeftTrack) == ModuleCondition.Critical &&
                 player.Damage.Condition(ModuleId.Gun) == ModuleCondition.Damaged,
                 $"TRAINING hp={player.Damage.Health} target={target.Damage.Health} track={player.Damage.Condition(ModuleId.LeftTrack)} gun={player.Damage.Condition(ModuleId.Gun)}");
             yield return new WaitForSecondsRealtime(.105f);

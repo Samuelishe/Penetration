@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8914080348233580950}
+  - component: {fileID: 8164221003511980300}
   m_Layer: 0
   m_Name: MotorDelivery
   m_TagString: Untagged
@@ -215,3 +216,15 @@ Transform:
   - {fileID: 6167992916795227779}
   m_Father: {fileID: 8914080348233580950}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8164221003511980300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 984601070969123072}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad63653000614fb39f289fc3fc262e24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatCover

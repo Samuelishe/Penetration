@@ -27,6 +27,7 @@ namespace Penetration.Vehicle
         private int scopeStep = -1;
         private Renderer[] ownRenderers;
         private ShadowCastingMode[] ownShadowModes;
+        private CombatVehicle combatTarget;
         private bool hideTank;
 
         public bool IsScoped => scopeStep >= 0;
@@ -49,6 +50,7 @@ namespace Penetration.Vehicle
         {
             target = follow;
             obstacles = layers;
+            combatTarget = target != null ? target.GetComponent<CombatVehicle>() : null;
         }
 
         public void Look(Vector2 mouseDelta, float wheelDelta)
@@ -81,7 +83,11 @@ namespace Penetration.Vehicle
             wideFov = lens.fieldOfView;
         }
 
-        private void Start() => Place(true);
+        private void Start()
+        {
+            if (target != null) combatTarget = target.GetComponent<CombatVehicle>();
+            Place(true);
+        }
         private void LateUpdate() => Place(false);
         private void OnDisable() => ShowOwnTank(true);
 
@@ -126,12 +132,12 @@ namespace Penetration.Vehicle
         {
             if (distance <= .001f) return 0f;
             var count = Physics.SphereCastNonAlloc(origin, radius, direction, probes, distance,
-                obstacles, QueryTriggerInteraction.Ignore);
+                obstacles.value & Penetration.Combat.CombatCover.MovementLayers, QueryTriggerInteraction.Ignore);
             var clear = distance;
             for (var index = 0; index < count; index++)
             {
                 var hit = probes[index];
-                if (hit.transform.IsChildOf(target)) continue;
+                if (OwnsObstacle(hit.transform)) continue;
                 clear = Mathf.Min(clear, Mathf.Max(.025f, hit.distance - .055f));
             }
 
@@ -153,13 +159,17 @@ namespace Penetration.Vehicle
 
         private bool Occupied(Vector3 point, float radius)
         {
-            var count = Physics.OverlapSphereNonAlloc(point, radius, overlaps, obstacles,
+            var count = Physics.OverlapSphereNonAlloc(point, radius, overlaps,
+                obstacles.value & Penetration.Combat.CombatCover.MovementLayers,
                 QueryTriggerInteraction.Ignore);
             for (var index = 0; index < count; index++)
-                if (!overlaps[index].transform.IsChildOf(target))
+                if (!OwnsObstacle(overlaps[index].transform))
                     return true;
             return false;
         }
+
+        private bool OwnsObstacle(Transform obstacle) => combatTarget != null
+            ? combatTarget.OwnsCameraObstacle(obstacle) : obstacle.IsChildOf(target);
 
         private void ShowOwnTank(bool visible)
         {

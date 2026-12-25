@@ -45,9 +45,17 @@ namespace Penetration.Combat
         {
             if (ExerciseUsed || !AtServicePad || player.IsDestroyed) return false;
             ExerciseUsed = true;
-            world.TrainingImpact(player, ModuleId.LeftTrack, 18);
-            world.TrainingImpact(player, ModuleId.LeftTrack, 18);
-            world.TrainingImpact(player, ModuleId.Gun, 18);
+            foreach (var module in player.Profile.Modules)
+            {
+                if (module.Id == ModuleId.LeftTrack)
+                {
+                    var half = (module.Integrity - module.CriticalAt + 1f) * .5f;
+                    world.TrainingImpact(player, module.Id, 18, half);
+                    world.TrainingImpact(player, module.Id, 18, half);
+                }
+                else if (module.Id == ModuleId.Gun)
+                    world.TrainingImpact(player, module.Id, 18, module.Integrity - module.DamagedAt + 1f);
+            }
             return true;
         }
 

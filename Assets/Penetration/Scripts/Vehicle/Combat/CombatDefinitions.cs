@@ -10,14 +10,16 @@ namespace Penetration.Combat
         LeftTrack,
         RightTrack,
         Gun,
-        Traverse
+        Traverse,
+        FuelTank,
+        AmmoRack
     }
 
     public enum ModuleCondition
     {
         Sound,
         Damaged,
-        Disabled
+        Critical
     }
 
     public enum HitOutcome
@@ -46,6 +48,7 @@ namespace Penetration.Combat
         public AmmunitionAppearance Appearance;
         [Min(0)] public int Capacity;
         [Min(1)] public int Damage;
+        [Min(0)] public float ModuleDamage, CrewDamage, InteriorReach;
         [Min(0)] public float Penetration;
         [Min(1)] public float Speed;
         [Min(0)] public float Drop;
@@ -54,7 +57,8 @@ namespace Penetration.Combat
         public bool IsValid => !string.IsNullOrWhiteSpace(Id) && !string.IsNullOrWhiteSpace(Label) &&
                                Capacity >= 0 && Damage > 0 && CombatNumbers.Positive(Penetration) &&
                                CombatNumbers.Positive(Speed) && CombatNumbers.Nonnegative(Drop) &&
-                               CombatNumbers.Positive(Lifetime);
+                               CombatNumbers.Positive(Lifetime) && CombatNumbers.Nonnegative(ModuleDamage) &&
+                               CombatNumbers.Nonnegative(CrewDamage) && CombatNumbers.Nonnegative(InteriorReach);
     }
 
     internal static class CombatNumbers
@@ -137,15 +141,23 @@ namespace Penetration.Combat
         public readonly ModuleId Module;
         public readonly ModuleCondition ModuleState;
         public readonly CombatVehicle Victim;
+        public readonly string Ammunition, Armor, Components;
 
         public Impact(HitOutcome outcome, int damage = 0, ModuleId module = ModuleId.None,
-            ModuleCondition moduleState = ModuleCondition.Sound, CombatVehicle victim = null)
+            ModuleCondition moduleState = ModuleCondition.Sound, CombatVehicle victim = null,
+            string ammunition = null, string armor = null, string components = null)
         {
             Outcome = outcome;
             Damage = damage;
             Module = module;
             ModuleState = moduleState;
             Victim = victim;
+            Ammunition = ammunition;
+            Armor = armor;
+            Components = components;
         }
+
+        internal Impact Describe(CombatVehicle victim, string ammunition, string armor, string components = null) =>
+            new(Outcome, Damage, Module, ModuleState, victim, ammunition, armor, components ?? Components);
     }
 }

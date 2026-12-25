@@ -40,12 +40,14 @@ namespace Penetration.EditorTools
                 new Ammunition
                 {
                     Id = "sa18.ap", Label = "ББ", Capacity = 24, Damage = 70, Penetration = 68,
+                    ModuleDamage = 34, CrewDamage = 32, InteriorReach = 3.8f,
                     Speed = 126, Drop = 6f, Lifetime = 2.3f
                 },
                 new Ammunition
                 {
                     Id = "sa18.he", Label = "ОФ", Appearance = AmmunitionAppearance.HighExplosive, Capacity = 12,
                     Damage = 110, Penetration = 35,
+                    ModuleDamage = 44, CrewDamage = 40, InteriorReach = 2.1f,
                     Speed = 104, Drop = 7.5f, Lifetime = 2.3f
                 });
             var profile = LoadOrCreate<TankCombatProfile>(Root + "Data/RenaultFTCombat.asset");

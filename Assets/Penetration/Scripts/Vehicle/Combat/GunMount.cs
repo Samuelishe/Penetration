@@ -52,7 +52,8 @@ namespace Penetration.Combat
             }
         }
 
-        public void Aim(WeaponDefinition definition, Vector3 point, float turnFactor, float seconds)
+        public void Aim(WeaponDefinition definition, Vector3 point, float turnFactor, float seconds,
+            float elevationFactor = 1f)
         {
             var desired = transform.InverseTransformDirection(point - muzzle.position);
             if (desired.sqrMagnitude < .0001f || seconds <= 0f) return;
@@ -67,7 +68,7 @@ namespace Penetration.Combat
             var yawStep = definition.YawSpeed * turnFactor * seconds;
             Yaw = freeRotation ? Mathf.DeltaAngle(0, Mathf.MoveTowardsAngle(Yaw, limitedYaw, yawStep))
                 : Mathf.MoveTowards(Yaw, limitedYaw, yawStep);
-            Elevation = Mathf.MoveTowards(Elevation, limitedPitch, definition.PitchSpeed * seconds);
+            Elevation = Mathf.MoveTowards(Elevation, limitedPitch, definition.PitchSpeed * elevationFactor * seconds);
             YawRate = Mathf.Abs(Mathf.DeltaAngle(oldYaw, Yaw)) / seconds;
             PitchRate = Mathf.Abs(Elevation - oldPitch) / seconds;
             AtLimit = Mathf.Abs(wantedYaw - limitedYaw) > .1f || Mathf.Abs(wantedPitch - limitedPitch) > .1f;
