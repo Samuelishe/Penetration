@@ -20,7 +20,7 @@ namespace Penetration.Vehicle
         private InputActionMap actions;
         private InputAction move, look, zoom, reset, diagnostics, escape, capture, camouflage;
         private InputAction[] ammoSlots;
-        private InputAction repair, extinguisher, hitLog, exercise;
+        private InputAction repair, extinguisher, hitLog, exercise, optics;
         private readonly FireInterlock trigger = new();
         private bool queuedFire;
         private int queuedSlot = -1;
@@ -34,6 +34,7 @@ namespace Penetration.Vehicle
         private float aimDistance, confirmedAimDistance, pendingAimDistance, pendingAimTime;
         private GUIStyle heading, text;
         private RenaultFTVisuals visuals;
+        private TrackedVehicleVisuals alternateVisuals;
         private CombatVehicle observedTarget;
 
         public TrackedVehicle Vehicle => vehicle;
@@ -70,7 +71,13 @@ namespace Penetration.Vehicle
 
         private void Awake()
         {
+            if (Combat != null && Combat.gameObject != vehicle.gameObject)
+            {
+                vehicle = Combat.GetComponent<TrackedVehicle>();
+                orbit.Configure(vehicle.transform, Physics.DefaultRaycastLayers);
+            }
             visuals = vehicle.GetComponent<RenaultFTVisuals>();
+            alternateVisuals = vehicle.GetComponent<TrackedVehicleVisuals>();
             startPosition = vehicle.transform.position;
             startRotation = vehicle.transform.rotation;
             actions = new InputActionMap("ProvingGround");
@@ -93,6 +100,7 @@ namespace Penetration.Vehicle
             extinguisher = actions.AddAction("Extinguish", InputActionType.Button, "<Keyboard>/5");
             hitLog = actions.AddAction("Hit log", InputActionType.Button, "<Keyboard>/h");
             exercise = actions.AddAction("Service exercise", InputActionType.Button, "<Keyboard>/t");
+            optics = actions.AddAction("Optics", InputActionType.Button, "<Keyboard>/v");
         }
 
         private void OnEnable()
@@ -165,6 +173,7 @@ namespace Penetration.Vehicle
             {
                 vehicle.ResetAt(startPosition, startRotation);
                 visuals?.ResetMotion();
+                alternateVisuals?.ResetMotion();
                 combatRange?.Restore();
             }
 
@@ -216,7 +225,12 @@ namespace Penetration.Vehicle
             }
 
             if (camouflage.WasPressedThisFrame())
+            {
                 visuals?.CyclePaint();
+                if (alternateVisuals != null)
+                    alternateVisuals.SelectPaint((alternateVisuals.PaintIndex + 1) % alternateVisuals.PaintCount);
+            }
+            if (optics.WasPressedThisFrame()) Combat?.CycleOptics();
 
             var input = move.ReadValue<Vector2>();
             if (input.sqrMagnitude < 0.001f)
@@ -260,8 +274,10 @@ namespace Penetration.Vehicle
             AimSpread = combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), seconds, cameraRay.direction);
             var blocked = world.Predict(combat, AimSpread.Muzzle, AimSpread.Direction,
                 AimSpread.FlightTime, out _, out var travel, out var zoneHit, visibleOnly: duel != null);
-            CoverBetweenGunAndTarget = world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
-                                           AimSpread.Muzzle, AimSpread.Direction) != null ||
+            CoverBetweenGunAndTarget = (combat.Installations.Count > 1 ?
+                                           combat.Mount.Readiness == GunReadiness.Obstructed :
+                                           world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
+                                               AimSpread.Muzzle, AimSpread.Direction) != null) ||
                                        blocked && zoneHit == null && travel < MarkerTravel - .45f;
         }
 
@@ -315,7 +331,7 @@ namespace Penetration.Vehicle
             {
                 GUI.Box(new Rect(12, 12, 352, 91), GUIContent.none);
                 GUI.Label(new Rect(22, 17, 292, 23),
-                    $"RENAULT FT   {vehicle.Body.linearVelocity.magnitude * 3.6f:F1} км/ч",
+                    $"{Combat?.Label ?? vehicle.name}   {vehicle.Body.linearVelocity.magnitude * 3.6f:F1} км/ч",
                     heading);
                 GUI.Label(new Rect(22, 41, 292, 18), "WASD — гусеницы  •  Мышь / колесо — камера", text);
                 GUI.Label(new Rect(22, 59, 292, 18), "R — сброс   F3 — диагностика   Esc — пауза", text);

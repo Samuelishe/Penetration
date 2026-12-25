@@ -26,6 +26,7 @@ namespace Penetration.Vehicle
             internal readonly Label Model = Text("", "battle-model"), Nick = Text("", "battle-nick");
             internal readonly Label AI = Text("AI", "battle-ai"), Health = Text("", "battle-hp");
             internal readonly VisualElement Fill = Element("battle-fill");
+            private readonly VisualElement mass = new() { pickingMode = PickingMode.Ignore };
             internal readonly Popup[] Popups = { new(), new(), new(), new() };
             internal BattleParticipant Participant;
             internal int LastHealth, FireDamage, NextPopup;
@@ -42,6 +43,12 @@ namespace Penetration.Vehicle
                 var track = Element("battle-track");
                 track.Add(Fill);
                 Plate.Add(Model);
+                mass.style.position = Position.Absolute;
+                mass.style.left = 4;
+                mass.style.top = 2;
+                mass.style.width = 20;
+                mass.style.height = 16;
+                Plate.Add(mass);
                 Plate.Add(identity);
                 Plate.Add(track);
                 Plate.Add(Health);
@@ -54,6 +61,9 @@ namespace Penetration.Vehicle
             {
                 Participant = participant;
                 Model.text = participant.Vehicle.ModelName;
+                Show(mass, participant.Vehicle.HasMassClass);
+                if (participant.Vehicle.HasMassClass)
+                    mass.style.backgroundImage = new StyleBackground(MassClassIcon.Get(participant.Vehicle.MassClass));
                 Nick.text = participant.Nickname;
                 Plate.name = $"battle-marker-{participant.Id}";
                 var color = participant.Team == BattleTeam.Neutral ? Neutral :

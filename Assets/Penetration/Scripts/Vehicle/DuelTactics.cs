@@ -62,8 +62,9 @@ namespace Penetration.Vehicle
                 var distance = Distance(from, enemy);
                 var health = (float)actor.Damage.Health / actor.Damage.Maximum;
                 var caution = Mathf.Clamp01((.58f - health) / .58f) * (1.2f - .55f * profile.Aggression);
-                var reload = actor.Weapon.Reload;
+                var reload = actor.MainReload;
                 var reloading = reload > .50f || !actor.CanFire;
+                var support = actor.Role == VehicleRole.AntiTankSupport;
                 var facing = Vector3.ProjectOnPlane(from - enemy, Vector3.up).normalized;
                 var peek = enemy + facing * 21f;
                 var initialAspect = Aspect(from);
@@ -88,7 +89,9 @@ namespace Penetration.Vehicle
                     var up = navigation.SurfaceUp(point);
                     var canAim = CanAimAt(enemy + Vector3.up * 1.02f) || CanAimAt(enemy + Vector3.up * 1.53f);
 
-                    bool CanAimAt(Vector3 target) => !Occluded(firingPoint, target) &&
+                    bool CanAimAt(Vector3 target) => actor.Installations.Count > 1
+                        ? GunPosition(actor, point, target, actor.PhysicsRotation * Vector3.forward, up, out _)
+                        : !Occluded(firingPoint, target) &&
                                                      DuelGunner.FitsElevation(ProjectileTrajectory.Elevate(firingPoint,
                                                              target,
                                                              actor.Weapon.SelectedAmmo) - firingPoint, up,
@@ -100,18 +103,18 @@ namespace Penetration.Vehicle
                     var stationary = travel < 2.5f;
                     var pressure = relocationPressure *
                                    (stationary ? -1.22f : .48f * Mathf.Clamp01((15f - travel) / 10f));
-                    var fit = 1f - Mathf.Clamp01(Mathf.Abs(range - 23f) / 34f);
-                    var advantage = hullCovered ? .65f : 0f;
+                    var fit = 1f - Mathf.Clamp01(Mathf.Abs(range - (support ? 37f : 23f)) / 34f);
+                    var advantage = hullCovered ? support ? 1.1f : .65f : 0f;
                     var armor = ArmorValue(enemy - point, actor.PhysicsRotation * Vector3.forward,
                         actor.Profile.TacticalHullArmor);
                     var exposureCost = hullCovered ? 0f : .42f * Mathf.Clamp01((58f - armor) / 35f);
-                    if (canAim && range <= profile.EngagementDistance)
+                    if (canAim && range <= profile.EngagementDistance * (support ? 1.35f : 1f))
                     {
                         var attack = 2.50f + .85f * profile.Aggression + .69f * fit + advantage - caution -
                             (reloading ? .9f : 0f) - exposureCost - cost + pressure;
                         Add(travel < 1.5f ? BotAction.Hold : BotAction.Attack, point,
                             attack + (hullCovered && travel < 1.5f ? .42f : 0f), previous);
-                        if (!hullCovered && health > .60f && range is > 7f and < 25f && !reloading &&
+                        if (!support && !hullCovered && health > .60f && range is > 7f and < 25f && !reloading &&
                             armor >= 48f && travel < 5f)
                             Add(BotAction.Armor, point, attack + (underFire ? .48f : .14f) +
                                                         .32f * profile.Aggression, previous);
@@ -131,7 +134,7 @@ namespace Penetration.Vehicle
                     if (canRetreat && range > distance + 3.5f && caution > .05f)
                         Add(BotAction.Retreat, point, .7f + 3.45f * caution + advantage +
                             (reloading ? .7f : 0f) - cost, previous);
-                    if (range < distance - 2f && travel > 2f)
+                    if (range < distance - 2f && travel > 2f && (!support || range > 17f))
                     {
                         var gain = Mathf.Clamp01((distance - range) / 15f);
                         Add(BotAction.Advance, point, 1.13f + profile.Aggression + fit + gain * .80f + pressure
@@ -197,6 +200,46 @@ namespace Penetration.Vehicle
         }
 
         internal bool Occluded(Vector3 from, Vector3 to) => CombatCover.Occludes(physics, from, to, ref hits);
+
+        internal Vector3 FiringHeading(CombatVehicle actor, Vector3 from, Vector3 target, Vector3 current)
+        {
+            if (actor.Installations.Count <= 1) return HullFacing(target - from, current, actor.Profile.TacticalHullArmor);
+            return GunPosition(actor, from, target + Vector3.up * 1.22f, current, Vector3.up, out var heading)
+                ? heading : current;
+        }
+
+        private bool GunPosition(CombatVehicle actor, Vector3 from, Vector3 target, Vector3 current, Vector3 up,
+            out Vector3 heading)
+        {
+            heading = current;
+            var toward = Vector3.ProjectOnPlane(target - from, up).normalized;
+            var best = float.PositiveInfinity;
+            var inverse = Quaternion.Inverse(actor.transform.rotation);
+            foreach (var gun in actor.Installations)
+            {
+                if (gun.Group != ArmamentGroup.Main || !actor.CanOperate(gun) || gun.State.Remaining <= 0) continue;
+                var neutral = inverse * gun.NeutralDirection;
+                var neutralOffset = Vector3.SignedAngle(Vector3.forward, neutral, Vector3.up);
+                // Часть хода поворота оставляем в запасе по обе стороны от цели.
+                foreach (var angle in FiringOffsets)
+                {
+                    if (angle < gun.Definition.MinimumYaw + 3f || angle > gun.Definition.MaximumYaw - 3f) continue;
+                    var forward = Quaternion.AngleAxis(-neutralOffset - angle, up) * toward;
+                    var pose = Quaternion.LookRotation(forward, up);
+                    var origin = from + pose * actor.transform.InverseTransformPoint(gun.Turret.position);
+                    var delta = ProjectileTrajectory.Elevate(origin, target, gun.State.SelectedAmmo) - origin;
+                    if (!DuelGunner.FitsElevation(delta, up, gun.Definition) || Occluded(origin, target)) continue;
+                    var cost = Vector3.Angle(current, forward) + gun.State.Reload * 3f +
+                               .08f * Mathf.Abs(angle) - .18f * ArmorValue(toward, forward, actor.Profile.TacticalHullArmor);
+                    if (cost >= best) continue;
+                    heading = forward;
+                    best = cost;
+                }
+            }
+            return !float.IsPositiveInfinity(best);
+        }
+
+        private static readonly float[] FiringOffsets = { -30f, -15f, 0f, 15f, 30f };
 
         public static Vector3 HullFacing(Vector3 toward, Vector3 current, Vector3 armor)
         {

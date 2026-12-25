@@ -17,13 +17,135 @@ namespace Penetration.Vehicle
             var args = Environment.GetCommandLineArgs();
             var flag = Array.IndexOf(args, "-penetration-indicators-smoke");
             var indicators = flag >= 0;
-            if (!indicators) flag = Array.IndexOf(args, "-penetration-mode-smoke");
+            if (flag < 0) flag = Array.IndexOf(args, "-penetration-mark-i-smoke");
+            var mark = flag >= 0 && args[flag] == "-penetration-mark-i-smoke";
+            if (flag < 0) flag = Array.IndexOf(args, "-penetration-mode-smoke");
             if (flag < 0 || flag + 1 >= args.Length) return;
             var smoke = new GameObject("Player smoke").AddComponent<ModePlayerSmoke>();
             DontDestroyOnLoad(smoke.gameObject);
             var destination = Path.GetFullPath(args[flag + 1]);
-            smoke.StartCoroutine(indicators ? smoke.RunIndicators(destination) : smoke.Run(destination));
+            smoke.StartCoroutine(mark ? smoke.RunMarkI(destination) :
+                indicators ? smoke.RunIndicators(destination) : smoke.Run(destination));
         }
+
+        private IEnumerator RunMarkI(string destination)
+        {
+            Application.runInBackground = true;
+            Application.targetFrameRate = 30;
+            Directory.CreateDirectory(destination);
+            yield return new WaitUntil(() => SplashScreen.isFinished);
+            var menu = FindAnyObjectByType<GameMenu>();
+            if (menu == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                Application.Quit(2);
+                yield break;
+            }
+            VehicleSelection.PlayerMarkI = true;
+            yield return Frame(destination, "01-Menu");
+            menu.Open(DuelMatch.RangeScene);
+            yield return new WaitUntil(() => SceneManager.GetActiveScene().name == DuelMatch.RangeScene);
+            yield return new WaitForSecondsRealtime(.45f);
+            var driver = FindAnyObjectByType<ProvingGroundDriver>();
+            var hud = FindAnyObjectByType<CombatHud>();
+            hud.VisibleForSmoke = true;
+            var actor = driver.Combat;
+            var orbit = driver.Orbit;
+            var tracks = driver.Vehicle;
+            var initial = tracks.Body.position;
+            var yaw = tracks.Body.rotation.eulerAngles.y;
+            for (var view = 0; view < 4; view++)
+            {
+                orbit.Recenter(yaw + view * 90f, 12f, 9.5f);
+                yield return Frame(destination, $"02-Exterior-{view}");
+            }
+            orbit.Recenter(yaw + 145f, 17f, 8.5f);
+            for (var paint = 1; paint <= 2; paint++)
+            {
+                VehicleSelection.Paint(actor, paint);
+                yield return Frame(destination, $"03-Paint-{paint}");
+            }
+            var visuals = actor.GetComponent<TrackedVehicleVisuals>();
+            driver.enabled = false;
+            for (var movement = 0; movement < 3; movement++)
+            {
+                var command = movement switch
+                {
+                    0 => TrackCommand.Mix(1, 0), 1 => TrackCommand.Mix(-1, 0), _ => TrackCommand.Mix(0, 1)
+                };
+                var start = visuals.LeftPhase;
+                for (var step = 0; step < 55; step++)
+                {
+                    tracks.SetCommand(command);
+                    yield return new WaitForFixedUpdate();
+                }
+                if (Mathf.Abs(visuals.LeftPhase - start) < .002f)
+                {
+                    Debug.LogError($"Mark I track phase did not advance during maneuver {movement}");
+                    Application.Quit(3);
+                    yield break;
+                }
+                yield return Frame(destination, $"04-Movement-{movement}");
+            }
+            tracks.ResetAt(initial, Quaternion.Euler(0f, yaw, 0f));
+            driver.enabled = true;
+            yield return new WaitForSecondsRealtime(.45f);
+            for (var side = 0; side < actor.Installations.Count; side++)
+            {
+                var gun = actor.Installations[side];
+                var aim = gun.Turret.position + gun.NeutralDirection * 38f;
+                orbit.Recenter(yaw + (side == 0 ? -90f : 90f), 14f, 7.5f);
+                var shots = actor.Shots;
+                for (var step = 0; step < 30; step++) actor.Control(new WeaponCommand(aim), .10f);
+                actor.Control(new WeaponCommand(aim, true), .02f);
+                if (actor.Shots != shots + 1 || Vector3.Distance(actor.LastShotPosition, gun.Muzzle.position) > .04f)
+                {
+                    Debug.LogError($"Mark I wrong launch: {gun.Label}, {gun.Readiness}, {actor.Shots} shots");
+                    Application.Quit(4);
+                    yield break;
+                }
+                yield return Frame(destination, $"05-Fire-{side}");
+            }
+            orbit.Recenter(yaw, 3f, 3.4f);
+            for (var zoom = 0; zoom < 4; zoom++) orbit.Look(Vector2.zero, 1f);
+            actor.Damage.DamageModule(ModuleId.Gun, 100f);
+            yield return new WaitForSecondsRealtime(.45f);
+            AimAlongOptics(driver, orbit);
+            yield return Frame(destination, "06-Optics-Left");
+            actor.CycleOptics();
+            yield return null;
+            AimAlongOptics(driver, orbit);
+            yield return Frame(destination, "06-Optics-Right");
+            orbit.Recenter(yaw + 152f, 14f, 8.5f);
+            actor.Damage.DamageModule(ModuleId.FuelTank, 200f);
+            yield return new WaitForSecondsRealtime(.55f);
+            yield return Frame(destination, "07-Fire-Damage");
+            actor.Damage.DamageModule(ModuleId.AmmoRack, 200f);
+            actor.Damage.DamageModule(ModuleId.AmmoRack, 200f);
+            yield return new WaitForSecondsRealtime(.55f);
+            yield return Frame(destination, "08-Wreck");
+            if (actor.Damage.Cause != DestructionCause.Ammunition ||
+                !actor.Installations[0].Turret.IsChildOf(actor.transform))
+            {
+                Application.Quit(5);
+                yield break;
+            }
+
+            yield return GameModes.Load(GameModes.Armor);
+            yield return new WaitForSecondsRealtime(.22f);
+            var viewer = FindAnyObjectByType<ArmorViewer>();
+            for (var layer = 0; layer < 3; layer++)
+            {
+                viewer.SelectView((ArmorViewMode)layer);
+                yield return Frame(destination, $"09-Armor-{layer}");
+            }
+            viewer.OpenPaint();
+            yield return Frame(destination, "10-Paint-Preview");
+            Debug.Log($"Mark I player smoke passed: {Screen.width}x{Screen.height}, {SystemInfo.graphicsDeviceType}");
+            Application.Quit(0);
+        }
+
+        private static void AimAlongOptics(ProvingGroundDriver driver, OrbitCamera orbit) =>
+            driver.UpdateWeaponAim(orbit.Lens.ViewportPointToRay(new Vector3(.5f, .5f)), .033f);
 
         private IEnumerator RunIndicators(string destination)
         {

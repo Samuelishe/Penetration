@@ -7,6 +7,7 @@ namespace Penetration.Vehicle
     internal sealed class DuelNavigation
     {
         private readonly PhysicsScene physics;
+        private readonly float clearance;
         private readonly Terrain terrain;
         private readonly Transform[] passages;
         private readonly Vector3[] points;
@@ -16,9 +17,10 @@ namespace Penetration.Vehicle
         private readonly RaycastHit[] obstacles = new RaycastHit[24];
 
         public DuelNavigation(PhysicsScene physics, Vector3[] points, Terrain terrain = null,
-            Transform[] passages = null)
+            Transform[] passages = null, float clearance = 1.43f)
         {
             this.physics = physics;
+            this.clearance = clearance;
             this.terrain = terrain;
             this.passages = passages ?? System.Array.Empty<Transform>();
             this.points = new Vector3[points.Length + 2];
@@ -92,7 +94,6 @@ namespace Penetration.Vehicle
         private bool Clear(Vector3 start, Vector3 end)
         {
             // Запас к полуширине учитывает дугу длинного корпуса при сходе с прямой.
-            const float clearance = 1.43f;
             var along = Vector3.ProjectOnPlane(end - start, Vector3.up);
             if (along.sqrMagnitude < .0025f) return true;
             foreach (var passage in passages)
@@ -102,6 +103,7 @@ namespace Penetration.Vehicle
                 if (entry.z * exit.z >= 0f) continue;
                 var crossing = Mathf.Lerp(entry.x, exit.x, entry.z / (entry.z - exit.z));
                 if (Mathf.Abs(crossing) > 3f) continue;
+                if (clearance > 1.8f) return false;
                 // В воротах длинный корпус должен уже смотреть вдоль проезда.
                 var alignment = Mathf.Abs(Vector3.Dot(along.normalized, passage.forward));
                 if (Mathf.Abs(crossing) > 1.27f || alignment < .94f) return false;

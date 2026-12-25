@@ -13,11 +13,12 @@ namespace Penetration.Tests
         private const string ScenePath = "Assets/Penetration/Scenes/ProvingGround.unity";
 
         [Test]
-        public void WindowsPlayerStartsInUrpProvingGround()
+        public void WindowsPlayerStartsInMainMenuWithUrpProvingGroundAvailable()
         {
             var startupScene = EditorBuildSettings.scenes.FirstOrDefault(scene => scene.enabled);
             Assert.That(startupScene, Is.Not.Null, "В списке сборки нет включённых сцен.");
-            Assert.That(startupScene.path, Is.EqualTo(ScenePath));
+            Assert.That(startupScene.path, Is.EqualTo("Assets/Penetration/Scenes/MainMenu.unity"));
+            Assert.That(EditorBuildSettings.scenes.Any(scene => scene.enabled && scene.path == ScenePath), Is.True);
 
             var pipeline = QualitySettings.renderPipeline ?? GraphicsSettings.defaultRenderPipeline;
             Assert.That(pipeline, Is.InstanceOf<UniversalRenderPipelineAsset>());

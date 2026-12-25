@@ -50,7 +50,8 @@ namespace Penetration.Combat
             Spread = Mathf.Max(target, Mathf.MoveTowards(Spread, target, definition.Recovery * Mathf.Max(0f, seconds)));
         }
 
-        internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction, float loading = 1f)
+        internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction,
+            float loading = 1f, Func<Vector3, bool> clear = null)
         {
             direction = spread.Direction;
             if (!permitted || !Loaded || spread.Radius <= 0f)
@@ -68,6 +69,7 @@ namespace Penetration.Combat
             var theta = (float)random.NextDouble() * 2f * Mathf.PI;
             var offset = .999f * radius * new Vector2(Mathf.Cos(theta), Mathf.Sin(theta));
             direction = spread.LaunchDirection(offset, SelectedAmmo);
+            if (clear != null && !clear(direction)) return false;
             counts[Selected]--;
             ReloadDuration = Reload = definition.ReloadSeconds * (damaged ? definition.DamagedReloadFactor : 1f) /
                                        Mathf.Max(.05f, loading);

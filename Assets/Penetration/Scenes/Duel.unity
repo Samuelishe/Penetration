@@ -7628,6 +7628,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Vehicle.DuelMatch
   player: {fileID: 847552398}
   opponent: {fileID: 1606571538}
+  alternate: {fileID: 6921114589911988305, guid: 2954d7848758fe64b87e161b8904eb47, type: 3}
   behavior: {fileID: 11400000, guid: 3c8a1bcc809b0cb429d39180c2cf2b4b, type: 2}
   positions:
   - {x: 0, y: 1.5058765, z: 10.6}
@@ -9692,10 +9693,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatVehicle
   profile: {fileID: 11400000, guid: 9c6efc5b23afb724a9ce090e44587187, type: 2}
   mount: {fileID: 847552399}
+  installations: []
   sightingMeshes:
   - {fileID: 847552395}
   - {fileID: 847552394}
   - {fileID: 847552386}
+  armorBindings: []
   label: Renault FT
 --- !u!114 &847552399
 MonoBehaviour:
@@ -9712,6 +9715,15 @@ MonoBehaviour:
   turret: {fileID: 847552387}
   pitch: {fileID: 847552391}
   muzzle: {fileID: 847552392}
+  id:
+  label:
+  group: 0
+  definition: {fileID: 0}
+  gunModule: 4
+  traverseModule: 5
+  rackModule: 7
+  optics: {fileID: 0}
+  fireTolerance: 0
 --- !u!1001 &848011898
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17273,10 +17285,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.CombatVehicle
   profile: {fileID: 11400000, guid: 9c6efc5b23afb724a9ce090e44587187, type: 2}
   mount: {fileID: 1606571539}
+  installations: []
   sightingMeshes:
   - {fileID: 1606571536}
   - {fileID: 1606571535}
   - {fileID: 1606571527}
+  armorBindings: []
   label: "\u041F\u0440\u043E\u0442\u0438\u0432\u043D\u0438\u043A \xB7 Renault FT"
 --- !u!114 &1606571539
 MonoBehaviour:
@@ -17293,6 +17307,15 @@ MonoBehaviour:
   turret: {fileID: 1606571528}
   pitch: {fileID: 1606571532}
   muzzle: {fileID: 1606571533}
+  id:
+  label:
+  group: 0
+  definition: {fileID: 0}
+  gunModule: 4
+  traverseModule: 5
+  rackModule: 7
+  optics: {fileID: 0}
+  fireTolerance: 0
 --- !u!1001 &1610041851
 PrefabInstance:
   m_ObjectHideFlags: 0

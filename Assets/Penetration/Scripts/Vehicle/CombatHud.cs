@@ -13,6 +13,8 @@ namespace Penetration.Vehicle
         private Label health, speed, moduleSummary, repair, weapon, feedback, hint, scope, dead;
         private Label crewSummary, fire, hitLog;
         private Label[] modules, ammo;
+        private Label[] gunRows;
+        private VisualElement[] gunReloads;
         private float lastTextUpdate;
         private BattleIndicators indicators;
         internal bool VisibleForSmoke { private get; set; }
@@ -62,15 +64,31 @@ namespace Penetration.Vehicle
             fire = Add(left, "", "combat-alert");
 
             var right = Pod(root, 14, 16, 216, true);
-            Add(right, driver.Combat.Profile.MainWeapon.Label, "combat-caption");
-            weapon = Add(right, "", "combat-value");
-            reloadBar = Bar(right, new Color(.91f, .72f, .37f), 4);
-            ammo = new Label[driver.Combat.Profile.MainWeapon.SlotCount];
-            for (var index = 0; index < ammo.Length; index++)
-                ammo[index] = Add(right, "", "combat-ammo");
+            if (driver.Combat.Installations.Count > 1)
+            {
+                gunRows = new Label[driver.Combat.Installations.Count];
+                gunReloads = new VisualElement[gunRows.Length];
+                Add(right, driver.Combat.Mount.Definition.Label, "combat-caption");
+                for (var i = 0; i < gunRows.Length; i++)
+                {
+                    gunRows[i] = Add(right, "", "combat-ammo");
+                    gunRows[i].style.whiteSpace = WhiteSpace.Normal;
+                    gunReloads[i] = Bar(right, GunColor(i), 3);
+                }
+            }
+            else
+            {
+                var definition = driver.Combat.Mount.Definition;
+                Add(right, definition.Label, "combat-caption");
+                weapon = Add(right, "", "combat-value");
+                reloadBar = Bar(right, new Color(.91f, .72f, .37f), 4);
+                ammo = new Label[definition.SlotCount];
+                for (var index = 0; index < ammo.Length; index++)
+                    ammo[index] = Add(right, "", "combat-ammo");
+            }
             repair = Add(right, "", "combat-caption");
 
-            scope = CenterLabel(21, true, 176);
+            scope = CenterLabel(21, true, gunRows == null ? 176 : 250);
             feedback = CenterLabel(100, true, 270);
             hint = CenterLabel(22, false, 280);
             dead = CenterLabel(155, true, 250);
@@ -83,7 +101,7 @@ namespace Penetration.Vehicle
             if (root == null) return;
             root.style.visibility = !VisibleForSmoke && (driver.Paused || !driver.HasControl)
                 ? Visibility.Hidden : Visibility.Visible;
-            if (driver.HasControl) canvas.MarkDirtyRepaint();
+            if (driver.HasControl || VisibleForSmoke) canvas.MarkDirtyRepaint();
             var scale = Mathf.Clamp(Screen.height / 860f, 1f, 1.65f);
             if (!Mathf.Approximately(scale, panel.scale)) panel.scale = scale;
             indicators.Update(driver.Orbit.Lens, Screen.width / panel.scale, Screen.height / panel.scale, Time.deltaTime);
@@ -140,37 +158,22 @@ namespace Penetration.Vehicle
             fire.text = actor.Damage.FireRemaining > 0f
                 ? $"Пожар · {actor.Damage.FireRemaining:F1} с" : "";
 
-            var state = actor.Weapon;
-            weapon.text = actor.IsDestroyed ? "Уничтожен" :
-                !actor.Damage.HasCrew ? "Экипаж выбыл" :
-                !actor.CanFire ? "Орудие отказало" :
-                state.Reload > 0f ? $"Зарядка  {state.Reload:F1} с" :
-                state.Remaining == 0 ? "Слот пуст" : "Готово";
-            weapon.EnableInClassList("combat-ready", actor.CanFire && state.Loaded);
-            reloadBar.style.width = Length.Percent(state.Reload <= 0f
-                ? (state.Remaining > 0 ? 100 : 0)
-                : 100f * (1f - state.Reload / state.ReloadDuration));
-            for (var index = 0; index < ammo.Length; index++)
-            {
-                ammo[index].text =
-                    $"{index + 1}   {actor.Profile.MainWeapon.Slot(index).Label}     {state.Count(index)} шт.";
-                ammo[index].EnableInClassList("combat-ammo-selected", index == state.Selected);
-            }
+            if (gunRows != null) UpdateGuns(actor);
+            else UpdateSingleGun(actor);
 
             repair.text = Time.time < actor.RepairedUntil ? "Модули отремонтированы" :
                 actor.Damage.RepairRemaining > 0f ? $"4 · ремкомплект  {actor.Damage.RepairRemaining:F1} с" :
                 "4 · ремкомплект готов";
             repair.text += "\n" + ExtinguisherText(actor);
 
-            scope.text = driver.Orbit.IsScoped ? $"ОПТИКА  {driver.Orbit.ScopeMagnification:F1}×" : "";
+            var selected = gunRows == null ? "" : $" · {actor.Mount.Label} (V)";
+            scope.text = driver.Orbit.IsScoped ? $"ОПТИКА  {driver.Orbit.ScopeMagnification:F1}×{selected}" : "";
             feedback.text = Time.time < actor.FeedbackUntil
                 ? actor.LastImpact.Victim == null ? Result(actor.LastImpact, actor.LastZone) :
                     actor.LastImpact.Victim.BattleVisible ? "" : "Попадание вслепую"
-                : driver.CoverBetweenGunAndTarget
-                    ? "Препятствие перед стволом"
-                    : actor.Mount.AtLimit
-                        ? "Цель за пределом наведения"
-                        : "";
+                : gunRows != null ? "" :
+                    driver.CoverBetweenGunAndTarget ? "Препятствие перед стволом" :
+                    actor.Mount.AtLimit ? "Цель за пределом наведения" : "";
             if (driver.Duel != null)
             {
                 hint.text = "R · новый бой   H · попадания   Esc · пауза";
@@ -190,6 +193,69 @@ namespace Penetration.Vehicle
                 dead.text = actor.IsDestroyed ? $"{Loss(actor)} · R — сброс" : "";
             }
             if (actor.IsDestroyed && driver.Duel != null) dead.text += "\n" + Loss(actor);
+            CompleteTextUpdate(actor);
+        }
+
+        private void UpdateSingleGun(CombatVehicle actor)
+        {
+            var state = actor.Weapon;
+            weapon.text = actor.IsDestroyed ? "Уничтожен" :
+                !actor.Damage.HasCrew ? "Экипаж выбыл" :
+                !actor.CanFire ? "Орудие отказало" :
+                state.Reload > 0f ? $"Зарядка  {state.Reload:F1} с" :
+                state.Remaining == 0 ? "Слот пуст" : "Готово";
+            weapon.EnableInClassList("combat-ready", actor.CanFire && state.Loaded);
+            reloadBar.style.width = Length.Percent(state.Reload <= 0f
+                ? (state.Remaining > 0 ? 100 : 0)
+                : 100f * (1f - state.Reload / state.ReloadDuration));
+            for (var index = 0; index < ammo.Length; index++)
+            {
+                ammo[index].text =
+                    $"{index + 1}   {actor.Mount.Definition.Slot(index).Label}     {state.Count(index)} шт.";
+                ammo[index].EnableInClassList("combat-ammo-selected", index == state.Selected);
+            }
+
+        }
+
+        private static Color GunColor(int index) => index == 0 ?
+            new Color(1f, .76f, .29f) : new Color(.44f, .86f, .91f);
+
+        private void UpdateGuns(CombatVehicle actor)
+        {
+            for (var i = 0; i < gunRows.Length; i++)
+            {
+                var gun = actor.Installations[i];
+                var state = gun.State;
+                var status = actor.IsDestroyed ? "отказ" : gun.Readiness switch
+                {
+                    GunReadiness.Ready => "готово",
+                    GunReadiness.Aiming => "наводится",
+                    GunReadiness.OutsideSector => "вне сектора",
+                    GunReadiness.Reloading => $"зарядка {state.Reload:F1} с",
+                    GunReadiness.Empty => "слот пуст",
+                    GunReadiness.Obstructed => "ствол перекрыт",
+                    _ => "отказ"
+                };
+                if (state.Reload > 0f && gun.Readiness != GunReadiness.Reloading)
+                    status += $" · {state.Reload:F1} с";
+                if (actor.Damage.Condition(gun.GunModule) == ModuleCondition.Damaged ||
+                    actor.Damage.Condition(gun.TraverseModule) == ModuleCondition.Damaged)
+                    status += " · повреждено";
+                var list = "";
+                for (var slot = 0; slot < gun.Definition.SlotCount; slot++)
+                {
+                    var selected = slot == state.Selected;
+                    var entry = $"{slot + 1} {gun.Definition.Slot(slot).Label} {state.Count(slot)}";
+                    list += (slot == 0 ? "" : "   ") + (selected ? $"[{entry}]" : entry);
+                }
+                gunRows[i].text = $"{gun.Label} · {status}\n{list}";
+                gunRows[i].style.color = GunColor(i);
+                gunReloads[i].style.width = Length.Percent(100f * (1f - state.Reload / state.ReloadDuration));
+            }
+        }
+
+        private void CompleteTextUpdate(CombatVehicle actor)
+        {
             hitLog.text = driver.HitLogEnabled
                 ? HitLine("Получено", actor.LastReceivedImpact) + "\n" + HitLine("Выстрел", actor.LastImpact)
                 : "";
@@ -241,7 +307,23 @@ namespace Penetration.Vehicle
             paint.lineWidth = 2f;
             Cross(paint, center);
 
-            var view = camera.WorldToViewportPoint(driver.ActualMarker);
+            if (gunRows == null) DrawGun(paint, camera, size, driver.AimSpread, shade, gold, true);
+            else
+            {
+                for (var i = 0; i < driver.Combat.Installations.Count; i++)
+                {
+                    var gun = driver.Combat.Installations[i];
+                    DrawGun(paint, camera, size, gun.AimSpread, shade, GunColor(i), gun == driver.Combat.Mount);
+                }
+            }
+        }
+
+        private static void DrawGun(Painter2D paint, Camera camera, Vector2 size, ShotSpread spread, Color shade,
+            Color color, bool outline)
+        {
+            if (spread.Direction.sqrMagnitude == 0f) return;
+            var center = size * .5f;
+            var view = camera.WorldToViewportPoint(spread.Center);
             var point = new Vector2(view.x * size.x, (1f - view.y) * size.y);
             if (view.z <= 0f) point = center + (center - point).normalized * size.y;
             var onScreen = view.z > .08f && point.x > 10 && point.x < size.x - 10 &&
@@ -252,17 +334,16 @@ namespace Penetration.Vehicle
             paint.strokeColor = shade;
             paint.lineWidth = 4f;
             Diamond(paint, point);
-            paint.strokeColor = gold;
+            paint.strokeColor = color;
             paint.lineWidth = 1.8f;
             Diamond(paint, point);
-            var spread = driver.AimSpread;
-            if (!onScreen || spread.Radius <= 0f) return;
+            if (!outline || !onScreen || spread.Radius <= 0f) return;
             var depth = Vector3.Dot(camera.transform.forward, spread.Center - camera.transform.position);
             if (depth <= spread.Radius + camera.nearClipPlane) return;
             paint.strokeColor = shade;
             paint.lineWidth = 3.2f;
             SpreadOutline(paint, camera, size, spread);
-            paint.strokeColor = gold;
+            paint.strokeColor = color;
             paint.lineWidth = 1.4f;
             SpreadOutline(paint, camera, size, spread);
         }

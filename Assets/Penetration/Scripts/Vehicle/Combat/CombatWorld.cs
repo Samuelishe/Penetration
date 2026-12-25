@@ -271,7 +271,7 @@ namespace Penetration.Combat
         }
 
         internal HitOutcome? FindMuzzleObstruction(CombatVehicle self, Vector3 breech, Vector3 muzzle,
-            Vector3 direction)
+            Vector3 direction, bool checkArmor = false)
         {
             const float radius = .032f;
             var count = scenePhysics.OverlapSphere(muzzle, radius, overlaps,
@@ -288,6 +288,13 @@ namespace Penetration.Combat
             for (var index = 0; index < count; index++)
                 if (hits[index].collider.transform.IsChildOf(self.transform))
                     return HitOutcome.OwnObstruction;
+            if (checkArmor)
+            {
+                CombatContact contact = default;
+                var found = false;
+                self.Armor.Trace(new Ray(muzzle, direction), 7f, null, ref contact, ref found);
+                if (found) return HitOutcome.OwnObstruction;
+            }
             var barrel = muzzle - breech;
             return inCover || Trace(breech, barrel.normalized, barrel.magnitude, self, out _, out _)
                 ? HitOutcome.MuzzleInCover
@@ -295,9 +302,10 @@ namespace Penetration.Combat
         }
 
         internal bool Predict(CombatVehicle self, Vector3 muzzle, Vector3 direction, float seconds,
-            out Vector3 marker, out float travel, out ArmorPlate zone, bool visibleOnly = false)
+            out Vector3 marker, out float travel, out ArmorPlate zone, bool visibleOnly = false,
+            GunMount installation = null)
         {
-            var ammo = self.Weapon.SelectedAmmo;
+            var ammo = (installation?.State ?? self.Weapon).SelectedAmmo;
             var velocity = direction * ammo.Speed;
             var steps = Mathf.Clamp(Mathf.CeilToInt(seconds / .06f), 1, 24);
             marker = muzzle;

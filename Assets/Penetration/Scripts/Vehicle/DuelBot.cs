@@ -49,7 +49,8 @@ namespace Penetration.Vehicle
             this.profile = profile;
             var random = new System.Random(seed);
             gunner = new DuelGunner(actor, profile, new System.Random(seed ^ 0x483a01));
-            navigation = new DuelNavigation(physics, positions, terrain, passages);
+            navigation = new DuelNavigation(physics, positions, terrain, passages,
+                actor.Installations.Count > 1 ? tracks.Profile.HalfTrackGauge + .68f : 1.43f);
             tactics = new DuelTactics(physics, positions, profile, random);
             positionCount = positions.Length;
             patrolIndex = random.Next(Mathf.Min(4, positionCount));
@@ -124,12 +125,13 @@ namespace Penetration.Vehicle
             var targetMoved = contact.Visible && now >= committedUntil &&
                               !Near(contact.Position, plannedContact, 6f);
             var readyInCover = travelComplete && plan.Action == BotAction.ReloadCover &&
-                               (actor.Weapon.Loaded && now - completedAt > .72f || now - completedAt > 4.5f);
+                               (actor.MainLoaded && now - completedAt > .72f ||
+                                now - completedAt > (actor.Role == VehicleRole.AntiTankSupport ? 6f : 4.5f));
             var travelWasInterrupted = !hasRoute || searchContact || targetExpired || targetMoved;
             var review = travelComplete && (plan.Action is BotAction.Search or BotAction.Advance or BotAction.Retreat ||
                                             blockedAttack || readyInCover || IsAttack(plan.Action) && aimLane &&
                                             (now - completedAt > 3.2f ||
-                                             combatPressure > 0f && actor.Weapon.Reload > 1.2f));
+                                             combatPressure > 0f && actor.MainReload > 1.2f));
             if (untilPlan <= 0f && (travelWasInterrupted || now >= committedUntil && review))
             {
                 var oldPlan = plan;
@@ -185,7 +187,7 @@ namespace Penetration.Vehicle
                 if (known)
                 {
                     var toward = contact.Position - position;
-                    var heading = DuelTactics.HullFacing(toward, forward, actor.Profile.TacticalHullArmor);
+                    var heading = tactics.FiringHeading(actor, position, contact.Position, forward);
                     var yaw = Vector3.SignedAngle(forward, heading, Vector3.up);
                     if (Mathf.Abs(yaw) > 8f) command = TrackCommand.Mix(0f, Mathf.Clamp(yaw / 49f, -.52f, .52f));
                 }
@@ -201,8 +203,10 @@ namespace Penetration.Vehicle
                     SetLeg(route[routeIndex], route.Count - routeIndex, position, forward);
                 }
 
+                var throttle = actor.Role == VehicleRole.AntiTankSupport && known ?
+                    profile.AdvanceThrottle * .76f : profile.AdvanceThrottle;
                 Drive(hasRoute
-                    ? DuelTrackDriver.DriveLeg(position, forward, waypoint, profile.AdvanceThrottle, reversing)
+                    ? DuelTrackDriver.DriveLeg(position, forward, waypoint, throttle, reversing)
                     : default);
                 WatchProgress(position, forward, now, dt);
             }

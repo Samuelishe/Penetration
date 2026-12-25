@@ -35,6 +35,7 @@ namespace Penetration.Vehicle
         private const float VisionInterval = .14f;
 
         [SerializeField] private CombatVehicle player, opponent;
+        [SerializeField] private GameObject alternate;
         [SerializeField] private BotBehaviorProfile behavior;
         [SerializeField] private Vector3[] positions;
         [SerializeField] private Terrain terrain;
@@ -82,9 +83,14 @@ namespace Penetration.Vehicle
             positions = waypoints;
         }
 
+        public void ConfigureAlternate(GameObject prefab) => alternate = prefab;
+
         private void Awake()
         {
             World = GetComponent<CombatWorld>();
+            var option = alternate != null ? alternate.GetComponent<CombatVehicle>() : null;
+            player = VehicleSelection.Spawn(player, option, VehicleSelection.PlayerMarkI, VehicleSelection.PlayerPaint);
+            opponent = VehicleSelection.Spawn(opponent, option, VehicleSelection.OpponentMarkI, VehicleSelection.OpponentPaint);
             playerTracks = player.GetComponent<TrackedVehicle>();
             opponentTracks = opponent.GetComponent<TrackedVehicle>();
             playerSpawn = new Pose(player.transform.position, player.transform.rotation);
@@ -145,7 +151,7 @@ namespace Penetration.Vehicle
         private static void Reset(CombatVehicle actor, TrackedVehicle tracks, Pose spawn)
         {
             tracks.ResetAt(spawn.position, spawn.rotation);
-            actor.GetComponent<RenaultFTVisuals>().ResetMotion();
+            VehicleSelection.ResetTracks(actor);
             actor.ResetCombat();
         }
 
@@ -180,7 +186,8 @@ namespace Penetration.Vehicle
 
         private void Read(ref BattleContact contact, CombatVehicle observer, CombatVehicle target)
         {
-            var seen = BattleVision.CanSee(World, observer, target, visionRange, proximitySpotting);
+            var seen = BattleVision.CanSee(World, observer, target,
+                Mathf.Min(visionRange, observer.Profile.ViewRange), proximitySpotting);
             contact.Update(seen, seen ? target.PhysicsPosition : default,
                 seen ? target.PhysicsRotation * Vector3.forward : default, time, spottingRetention);
         }

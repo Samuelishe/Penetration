@@ -4,12 +4,33 @@ using UnityEngine;
 
 namespace Penetration.Combat
 {
+    public enum VehicleRole { Frontline, Maneuver, AntiTankSupport }
+    public enum VehicleMassClass { Light, Medium, Heavy }
+
+    [Serializable]
+    public struct MassClassThresholds
+    {
+        [Min(1f)] public float MediumKg, HeavyKg;
+
+        internal bool IsValid => CombatNumbers.Positive(MediumKg) && CombatNumbers.Positive(HeavyKg) &&
+                                 HeavyKg > MediumKg;
+
+        public VehicleMassClass Classify(float kg) => kg < MediumKg ? VehicleMassClass.Light :
+            kg < HeavyKg ? VehicleMassClass.Medium : VehicleMassClass.Heavy;
+    }
+
     [CreateAssetMenu(menuName = "Penetration/Combat/Vehicle profile")]
     public sealed class TankCombatProfile : ScriptableObject
     {
         public string Id;
         public string ModelName;
         public WeaponDefinition MainWeapon;
+        public VehicleRole Role;
+        public MassClassThresholds MassThresholds = new() { MediumKg = 10000f, HeavyKg = 20000f };
+        [Min(1f)] public float ViewRange = 120f;
+        public Vector3 ViewOrigin = new(0f, 1.95f, .27f);
+        [Range(0f, .9f)] public float StationaryConcealment, MovingConcealment, FiringConcealment;
+        [Min(0f)] public float ConcealmentRecovery;
         [Min(1)] public int Health = 280;
         public float RepairCooldown = 9f, ExtinguisherCooldown = 15f;
         [Range(0, 1)] public float InteriorMinimumFraction = .4f, MinimumCrewEfficiency = .38f;
@@ -23,7 +44,8 @@ namespace Penetration.Combat
 
         public bool IsValid()
         {
-            if (string.IsNullOrWhiteSpace(Id) || Health <= 0 || MainWeapon == null || !MainWeapon.IsValid() ||
+            if (string.IsNullOrWhiteSpace(Id) || Health <= 0 || MainWeapon != null && !MainWeapon.IsValid() ||
+                !MassThresholds.IsValid || !CombatNumbers.Positive(ViewRange) ||
                 !CombatNumbers.Positive(RepairCooldown) || !CombatNumbers.Positive(ExtinguisherCooldown) ||
                 InteriorMinimumFraction is not (>= 0f and <= 1f) || MinimumCrewEfficiency is not (> 0f and <= 1f) ||
                 !CombatNumbers.Positive(TurretDebrisSize.x) || !CombatNumbers.Positive(TurretDebrisSize.y) ||

@@ -120,6 +120,8 @@ namespace Penetration.Vehicle
 
             var eye = followPoint + Quaternion.Euler(0f, Yaw, 0f) * new Vector3(0f, -.24f, .38f);
             eye.y = Mathf.Max(eye.y, target.TransformPoint(new Vector3(0f, 2.18f, 0f)).y + .12f);
+            var sight = combatTarget != null && combatTarget.Mount != null ? combatTarget.Mount.Optics : null;
+            if (sight != null) eye = sight.position;
             eye = Reach(followPoint, eye, .19f);
             var offset = Vector3.Lerp(direction * ActualDistance, eye - followPoint, scopeBlend);
             offset += Vector3.up * (Mathf.Sin(scopeBlend * Mathf.PI) * .25f);

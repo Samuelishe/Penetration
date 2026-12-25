@@ -6,6 +6,51 @@ using UnityEngine.SceneManagement;
 
 namespace Penetration.Vehicle
 {
+    internal static class VehicleSelection
+    {
+        internal static bool PlayerMarkI, OpponentMarkI;
+        internal static int PlayerPaint, OpponentPaint;
+        private static readonly string[] EarlyBritishPaints = { "Защитная", "Серая", "Трёхцветная" };
+        private static readonly string[] RenaultPaints = { "Оливковая", "Двухцветная", "Трёхцветная" };
+
+        internal static string[] PaintNames(bool second) => second ? EarlyBritishPaints : RenaultPaints;
+
+        internal static CombatVehicle Spawn(CombatVehicle current, CombatVehicle alternative, bool useAlternative,
+            int paint, bool stationary = false)
+        {
+            if (useAlternative && alternative != null)
+            {
+                var source = current.transform;
+                var copy = UnityEngine.Object.Instantiate(alternative, source.position, source.rotation, source.parent);
+                current.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(current.gameObject);
+                current = copy;
+            }
+
+            if (stationary)
+            {
+                current.GetComponent<TrackedVehicle>().enabled = false;
+                var body = current.GetComponent<Rigidbody>();
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                body.isKinematic = true;
+            }
+            Paint(current, paint);
+            return current;
+        }
+
+        internal static void Paint(CombatVehicle actor, int index)
+        {
+            if (actor.TryGetComponent<TrackedVehicleVisuals>(out var visuals)) visuals.SelectPaint(index);
+            if (actor.TryGetComponent<RenaultFTVisuals>(out var renault)) renault.SelectPaint(index);
+        }
+
+        internal static void ResetTracks(CombatVehicle actor)
+        {
+            if (actor.TryGetComponent<TrackedVehicleVisuals>(out var visuals)) visuals.ResetMotion();
+            if (actor.TryGetComponent<RenaultFTVisuals>(out var renault)) renault.ResetMotion();
+        }
+    }
+
     public static class GameModes
     {
         internal const string Menu = "MainMenu";
@@ -54,10 +99,22 @@ namespace Penetration.Vehicle
 
     public sealed class GameMenu : MonoBehaviour
     {
+        [SerializeField] private TankCombatProfile renault, markI;
+        [SerializeField] private TrackedVehicleProfile renaultPhysics, markIPhysics;
+
         private ProvingGroundGraphics graphics;
         private string nickname;
         private bool settings;
         private bool loading;
+
+        public void ConfigureCatalog(TankCombatProfile first, TrackedVehicleProfile firstMobility,
+            TankCombatProfile second, TrackedVehicleProfile secondMobility)
+        {
+            renault = first;
+            renaultPhysics = firstMobility;
+            markI = second;
+            markIPhysics = secondMobility;
+        }
 
         private void Start()
         {
@@ -101,8 +158,8 @@ namespace Penetration.Vehicle
         private void DrawHome(float width, float height)
         {
             var x = (width - 460f) * .5f;
-            var y = (height - 376f) * .5f;
-            ModeTheme.Fill(new Rect(x, y, 460f, 376f), ModeTheme.Panel);
+            var y = (height - 488f) * .5f;
+            ModeTheme.Fill(new Rect(x, y, 460f, 488f), ModeTheme.Panel);
             ModeTheme.Fill(new Rect(x, y, 460f, 3f), ModeTheme.Accent);
             GUI.Label(new Rect(x + 31f, y + 24f, 398f, 57f), Application.productName, ModeTheme.Title);
             GUI.Label(new Rect(x + 34f, y + 80f, 46f, 25f), "Ник", ModeTheme.Secondary);
@@ -117,7 +174,11 @@ namespace Penetration.Vehicle
                 GUI.FocusControl(null);
                 if (submit) Event.current.Use();
             }
-            var row = new Rect(x + 34f, y + 116f, 392f, 43f);
+            VehicleRow(new Rect(x + 34f, y + 120f, 392f, 28f), "Игрок", ref VehicleSelection.PlayerMarkI,
+                ref VehicleSelection.PlayerPaint);
+            VehicleRow(new Rect(x + 34f, y + 166f, 392f, 28f), "Бот в дуэли", ref VehicleSelection.OpponentMarkI,
+                ref VehicleSelection.OpponentPaint);
+            var row = new Rect(x + 34f, y + 225f, 392f, 43f);
             if (GUI.Button(row, "Полигон", ModeTheme.Button)) OpenBattle(DuelMatch.RangeScene);
             row.y += 52f;
             if (GUI.Button(row, "Дуэль", ModeTheme.Button)) OpenBattle(DuelMatch.BattleScene);
@@ -128,13 +189,63 @@ namespace Penetration.Vehicle
             if (GUI.Button(row, "Настройки", ModeTheme.Button)) ShowSettings();
             row.x += 202f;
             if (GUI.Button(row, "Выход", ModeTheme.Button)) Application.Quit();
-            GUI.Label(new Rect(x + 34f, y + 337f, 392f, 20f), Application.version, ModeTheme.Secondary);
+            GUI.Label(new Rect(x + 34f, y + 447f, 392f, 20f), Application.version, ModeTheme.Secondary);
+        }
+
+        private void VehicleRow(Rect row, string label, ref bool second, ref int paint)
+        {
+            GUI.Label(new Rect(row.x, row.y, 90f, 28f), label, ModeTheme.Secondary);
+            var selection = new Rect(row.x + 91f, row.y, 153f, 28f);
+            var combat = second ? markI : renault;
+            var mobility = second ? markIPhysics : renaultPhysics;
+            var massClass = combat.MassThresholds.Classify(mobility.Mass);
+            var icon = MassClassIcon.Get(massClass);
+            if (GUI.Button(selection, new GUIContent(combat.ModelName, icon), ModeTheme.Button))
+            {
+                second = !second;
+                paint = 0;
+            }
+            var finish = VehicleSelection.PaintNames(second);
+            if (GUI.Button(new Rect(row.x + 252f, row.y, 140f, 28f), finish[paint], ModeTheme.Button))
+                paint = (paint + 1) % finish.Length;
+            var role = combat.Role switch
+            {
+                VehicleRole.AntiTankSupport => "Противотанковая поддержка",
+                VehicleRole.Maneuver => "Манёвренный боец",
+                _ => "Боец первой линии"
+            };
+            GUI.Label(new Rect(selection.x, selection.yMax, 252f, 20f), role, ModeTheme.Secondary);
         }
 
         private void OpenBattle(string scene)
         {
             nickname = PlayerNickname.Save(nickname);
             Open(scene);
+        }
+    }
+
+    internal static class MassClassIcon
+    {
+        private static readonly Texture2D[] Icons = new Texture2D[3];
+
+        internal static Texture2D Get(VehicleMassClass massClass)
+        {
+            var index = (int)massClass;
+            if (Icons[index] != null) return Icons[index];
+            var icon = new Texture2D(20, 16, TextureFormat.RGBA32, false);
+            icon.SetPixels(new Color[20 * 16]);
+            var color = new Color(.88f, .83f, .67f);
+            for (var y = 4; y < 12; y++)
+            for (var x = 3; x < 17; x++)
+            {
+                var border = (y == 4 || y == 11) && x is > 3 and < 16 || x is 3 or 16 && y is > 4 and < 11;
+                var bars = y is > 5 and < 10 && (x is 9 or 10 ||
+                    index >= 1 && x is 6 or 7 || index >= 2 && x is 12 or 13);
+                if (border || bars) icon.SetPixel(x, y, color);
+            }
+            icon.Apply(false, true);
+            Icons[index] = icon;
+            return icon;
         }
     }
 

@@ -12,7 +12,10 @@ namespace Penetration.Combat
         Gun,
         Traverse,
         FuelTank,
-        AmmoRack
+        AmmoRack,
+        SecondaryGun,
+        SecondaryTraverse,
+        SecondaryAmmoRack
     }
 
     public enum ModuleCondition

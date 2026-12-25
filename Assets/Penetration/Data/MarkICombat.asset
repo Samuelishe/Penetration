@@ -1,0 +1,285 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7233061de69eb3499d900eb2dd2a00e, type: 3}
+  m_Name: MarkICombat
+  m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.TankCombatProfile
+  Id: mark-i.male.1916
+  ModelName: Mark I Male
+  MainWeapon: {fileID: 11400000, guid: ee930c3d67f3bd243a2c1d775df1b542, type: 2}
+  Role: 2
+  MassThresholds:
+    MediumKg: 10000
+    HeavyKg: 20000
+  ViewRange: 98
+  ViewOrigin: {x: 0, y: 2.26, z: 2.05}
+  StationaryConcealment: 0.18
+  MovingConcealment: 0.08
+  FiringConcealment: 0.01
+  ConcealmentRecovery: 4.25
+  Health: 650
+  RepairCooldown: 9
+  ExtinguisherCooldown: 15
+  InteriorMinimumFraction: 0.4
+  MinimumCrewEfficiency: 0.38
+  Modules:
+  - Id: 1
+    Label: "\u0414\u0432\u0438\u0433\u0430\u0442\u0435\u043B\u044C"
+    Purpose: "\u0414\u0432\u0438\u0433\u0430\u0442\u0435\u043B\u044C \u0432 \u0441\u0440\u0435\u0434\u043D\u0435\u0439 \u0447\u0430\u0441\u0442\u0438 \u043A\u043E\u0440\u043F\u0443\u0441\u0430"
+    Integrity: 143
+    DamagedAt: 104.39
+    CriticalAt: 34.32
+    RecoverTo: 78.65
+    RecoverySeconds: 8
+    RecoveryProtection: 0
+    DamagedFactor: 0.64
+    CriticalFactor: 0.24
+    OnCritical: 1
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: 0, y: 0.96, z: -0.35}
+      Size: {x: 0.78, y: 0.99, z: 1.55}
+  - Id: 2
+    Label: "\u041B\u0435\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
+    Purpose: "\u0425\u043E\u0434\u043E\u0432\u0430\u044F \u043B\u0435\u0432\u043E\u0433\u043E \u0431\u043E\u0440\u0442\u0430"
+    Integrity: 139
+    DamagedAt: 101.47
+    CriticalAt: 33.36
+    RecoverTo: 76.450005
+    RecoverySeconds: 5.4
+    RecoveryProtection: 2.4
+    DamagedFactor: 0.7
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes: []
+  - Id: 3
+    Label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0433\u0443\u0441\u0435\u043D\u0438\u0446\u0430"
+    Purpose: "\u0425\u043E\u0434\u043E\u0432\u0430\u044F \u043F\u0440\u0430\u0432\u043E\u0433\u043E \u0431\u043E\u0440\u0442\u0430"
+    Integrity: 139
+    DamagedAt: 101.47
+    CriticalAt: 33.36
+    RecoverTo: 76.450005
+    RecoverySeconds: 5.4
+    RecoveryProtection: 2.4
+    DamagedFactor: 0.7
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes: []
+  - Id: 4
+    Label: "\u041B\u0435\u0432\u043E\u0435 \u043E\u0440\u0443\u0434\u0438\u0435"
+    Purpose: "\u0421\u0442\u0432\u043E\u043B \u0438 \u0437\u0430\u0442\u0432\u043E\u0440 \u043B\u0435\u0432\u043E\u0433\u043E 57-\u043C\u043C \u043E\u0440\u0443\u0434\u0438\u044F"
+    Integrity: 107
+    DamagedAt: 78.11
+    CriticalAt: 25.68
+    RecoverTo: 58.850002
+    RecoverySeconds: 6
+    RecoveryProtection: 0
+    DamagedFactor: 0.74
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: -1.63, y: 1.45, z: 0.59}
+      Size: {x: 0.48, y: 0.46, z: 0.5}
+  - Id: 8
+    Label: "\u041F\u0440\u0430\u0432\u043E\u0435 \u043E\u0440\u0443\u0434\u0438\u0435"
+    Purpose: "\u0421\u0442\u0432\u043E\u043B \u0438 \u0437\u0430\u0442\u0432\u043E\u0440 \u043F\u0440\u0430\u0432\u043E\u0433\u043E 57-\u043C\u043C \u043E\u0440\u0443\u0434\u0438\u044F"
+    Integrity: 107
+    DamagedAt: 78.11
+    CriticalAt: 25.68
+    RecoverTo: 58.850002
+    RecoverySeconds: 6
+    RecoveryProtection: 0
+    DamagedFactor: 0.74
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: 1.63, y: 1.45, z: 0.59}
+      Size: {x: 0.48, y: 0.46, z: 0.5}
+  - Id: 5
+    Label: "\u041B\u0435\u0432\u043E\u0435 \u043D\u0430\u0432\u0435\u0434\u0435\u043D\u0438\u0435"
+    Purpose: "\u041F\u0440\u0438\u0432\u043E\u0434 \u043B\u0435\u0432\u043E\u0439 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438"
+    Integrity: 100
+    DamagedAt: 73
+    CriticalAt: 24
+    RecoverTo: 55
+    RecoverySeconds: 6.5
+    RecoveryProtection: 0
+    DamagedFactor: 0.66
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: -1.63, y: 1.04, z: 0.54}
+      Size: {x: 0.5, y: 0.29, z: 0.5}
+  - Id: 9
+    Label: "\u041F\u0440\u0430\u0432\u043E\u0435 \u043D\u0430\u0432\u0435\u0434\u0435\u043D\u0438\u0435"
+    Purpose: "\u041F\u0440\u0438\u0432\u043E\u0434 \u043F\u0440\u0430\u0432\u043E\u0439 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438"
+    Integrity: 100
+    DamagedAt: 73
+    CriticalAt: 24
+    RecoverTo: 55
+    RecoverySeconds: 6.5
+    RecoveryProtection: 0
+    DamagedFactor: 0.66
+    CriticalFactor: 0
+    OnCritical: 0
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: 1.63, y: 1.04, z: 0.54}
+      Size: {x: 0.5, y: 0.29, z: 0.5}
+  - Id: 6
+    Label: "\u0422\u043E\u043F\u043B\u0438\u0432\u043D\u0430\u044F \u0441\u0438\u0441\u0442\u0435\u043C\u0430"
+    Purpose: "\u041F\u043E\u0434\u0430\u0447\u0430 \u0442\u043E\u043F\u043B\u0438\u0432\u0430 \u043A \u0434\u0432\u0438\u0433\u0430\u0442\u0435\u043B\u044E"
+    Integrity: 106
+    DamagedAt: 77.380005
+    CriticalAt: 25.439999
+    RecoverTo: 58.300003
+    RecoverySeconds: 8.5
+    RecoveryProtection: 0
+    DamagedFactor: 0.86
+    CriticalFactor: 0.4
+    OnCritical: 1
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: 0, y: 1.14, z: 1.29}
+      Size: {x: 0.64, y: 0.53, z: 0.5}
+  - Id: 7
+    Label: "\u041B\u0435\u0432\u0430\u044F \u0431\u043E\u0435\u0443\u043A\u043B\u0430\u0434\u043A\u0430"
+    Purpose: "\u0411\u043E\u0435\u043F\u0440\u0438\u043F\u0430\u0441\u044B \u043B\u0435\u0432\u043E\u0439 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438"
+    Integrity: 120
+    DamagedAt: 87.600006
+    CriticalAt: 28.8
+    RecoverTo: 66
+    RecoverySeconds: 9
+    RecoveryProtection: 0
+    DamagedFactor: 0.8
+    CriticalFactor: 0.55
+    OnCritical: 2
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: -1.36, y: 0.85, z: -0.5}
+      Size: {x: 0.47, y: 0.48, z: 0.72}
+  - Id: 10
+    Label: "\u041F\u0440\u0430\u0432\u0430\u044F \u0431\u043E\u0435\u0443\u043A\u043B\u0430\u0434\u043A\u0430"
+    Purpose: "\u0411\u043E\u0435\u043F\u0440\u0438\u043F\u0430\u0441\u044B \u043F\u0440\u0430\u0432\u043E\u0439 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438"
+    Integrity: 120
+    DamagedAt: 87.600006
+    CriticalAt: 28.8
+    RecoverTo: 66
+    RecoverySeconds: 9
+    RecoveryProtection: 0
+    DamagedFactor: 0.8
+    CriticalFactor: 0.55
+    OnCritical: 2
+    FireDuration: 6
+    FireDamagePerSecond: 8
+    Volumes:
+    - Anchor: 0
+      Center: {x: 1.36, y: 0.85, z: -0.5}
+      Size: {x: 0.47, y: 0.48, z: 0.72}
+  Crew:
+  - Label: "\u041C\u0435\u0445\u0430\u043D\u0438\u043A-\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C"
+    Purpose: "\u0412\u0435\u0434\u0435\u043D\u0438\u0435 \u043C\u0430\u0448\u0438\u043D\u044B"
+    Roles: 1
+    InstallationId: 
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: 0.44, y: 1.8, z: 1.7}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041A\u043E\u043C\u0430\u043D\u0434\u0438\u0440"
+    Purpose: "\u041D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 \u0438 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u044D\u043A\u0438\u043F\u0430\u0436\u0435\u043C"
+    Roles: 8
+    InstallationId: 
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: -0.44, y: 1.8, z: 1.7}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041B\u0435\u0432\u044B\u0439 \u043D\u0430\u0432\u043E\u0434\u0447\u0438\u043A"
+    Purpose: "\u041D\u0430\u0432\u043E\u0434\u0438\u0442 \u043B\u0435\u0432\u0443\u044E \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0443"
+    Roles: 2
+    InstallationId: 6pdr.left
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: -1.5, y: 1.4, z: 0.17}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041F\u0440\u0430\u0432\u044B\u0439 \u043D\u0430\u0432\u043E\u0434\u0447\u0438\u043A"
+    Purpose: "\u041D\u0430\u0432\u043E\u0434\u0438\u0442 \u043F\u0440\u0430\u0432\u0443\u044E \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0443"
+    Roles: 2
+    InstallationId: 6pdr.right
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: 1.5, y: 1.4, z: 0.17}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041B\u0435\u0432\u044B\u0439 \u0437\u0430\u0440\u044F\u0436\u0430\u044E\u0449\u0438\u0439"
+    Purpose: "\u041E\u0431\u0441\u043B\u0443\u0436\u0438\u0432\u0430\u0435\u0442 \u043B\u0435\u0432\u043E\u0435 \u043E\u0440\u0443\u0434\u0438\u0435"
+    Roles: 4
+    InstallationId: 6pdr.left
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: -1.57, y: 1.36, z: -0.58}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041F\u0440\u0430\u0432\u044B\u0439 \u0437\u0430\u0440\u044F\u0436\u0430\u044E\u0449\u0438\u0439"
+    Purpose: "\u041E\u0431\u0441\u043B\u0443\u0436\u0438\u0432\u0430\u0435\u0442 \u043F\u0440\u0430\u0432\u043E\u0435 \u043E\u0440\u0443\u0434\u0438\u0435"
+    Roles: 4
+    InstallationId: 6pdr.right
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: 1.57, y: 1.36, z: -0.58}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041B\u0435\u0432\u044B\u0439 \u0442\u0440\u0430\u043D\u0441\u043C\u0438\u0441\u0441\u0438\u043E\u043D\u0449\u0438\u043A"
+    Purpose: "\u0423\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442 \u043B\u0435\u0432\u043E\u0439 \u0431\u043E\u0440\u0442\u043E\u0432\u043E\u0439 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0435\u0439"
+    Roles: 16
+    InstallationId: 
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: -0.57, y: 1.1, z: -1.45}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  - Label: "\u041F\u0440\u0430\u0432\u044B\u0439 \u0442\u0440\u0430\u043D\u0441\u043C\u0438\u0441\u0441\u0438\u043E\u043D\u0449\u0438\u043A"
+    Purpose: "\u0423\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442 \u043F\u0440\u0430\u0432\u043E\u0439 \u0431\u043E\u0440\u0442\u043E\u0432\u043E\u0439 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0435\u0439"
+    Roles: 16
+    InstallationId: 
+    Integrity: 108
+    Volume:
+      Anchor: 0
+      Center: {x: 0.57, y: 1.1, z: -1.45}
+      Size: {x: 0.4, y: 0.78, z: 0.43}
+  TurretDebrisSize: {x: 0.85, y: 0.55, z: 0.85}
+  TurretDebrisMass: 520
+  TurretLaunchSpeed: 4.5
+  TurretSpin: 3
+  TacticalHullArmor: {x: 55, y: 28, z: 21}

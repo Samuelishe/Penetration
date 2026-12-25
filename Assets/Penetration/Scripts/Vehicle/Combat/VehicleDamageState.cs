@@ -67,14 +67,16 @@ namespace Penetration.Combat
             };
         }
 
-        public float CrewEfficiency(CrewRole role)
+        public float CrewEfficiency(CrewRole role, string installation = null)
         {
             if (!HasCrew) return 0f;
             if (crew.Length == 0) return 1f;
             var best = 0f;
             for (var index = 0; index < crew.Length; index++)
-                if ((profile.Crew[index].Roles & role) != 0)
+                if ((profile.Crew[index].Roles & role) != 0 &&
+                    (string.IsNullOrEmpty(installation) || profile.Crew[index].InstallationId == installation))
                     best = Mathf.Max(best, crew[index] / profile.Crew[index].Integrity);
+            if (!string.IsNullOrEmpty(installation) && best <= 0f) return 0f;
             return Mathf.Lerp(profile.MinimumCrewEfficiency, 1f, best);
         }
 

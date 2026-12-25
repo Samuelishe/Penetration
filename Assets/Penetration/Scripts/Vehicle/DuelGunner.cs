@@ -34,6 +34,12 @@ namespace Penetration.Vehicle
                 return;
             }
 
+            if (actor.Installations.Count > 1)
+            {
+                TickBattery(contact, dt);
+                return;
+            }
+
             var mount = actor.Mount;
             var muzzle = mount.Muzzle.position;
             var ammunition = actor.Weapon.SelectedAmmo;
@@ -74,6 +80,48 @@ namespace Penetration.Vehicle
             if (actor.Shots != shots) BeginShot();
         }
 
+        private void TickBattery(BattleContact contact, float dt)
+        {
+            var center = contact.Position + Vector3.up * 1.22f;
+            var aim = contact.Visible ? center + Offset(center) : center;
+            var window = false;
+            var armed = false;
+            var range = Mathf.Min(actor.Profile.ViewRange, profile.OpportunisticFireRange * 1.18f);
+            if (contact.Visible)
+            {
+                foreach (var gun in actor.Installations)
+                {
+                    if (gun.Group != ArmamentGroup.Main || !actor.CanOperate(gun)) continue;
+                    var origin = gun.Muzzle.position;
+                    if (!gun.Fits(ProjectileTrajectory.Elevate(origin, aim, gun.State.SelectedAmmo)) ||
+                        !HasLane(center, origin)) continue;
+                    window = true;
+                    armed |= gun.State.Loaded;
+                }
+                reaction = Mathf.Min(profile.ReactionDelay, reaction + dt);
+                if (armed && reaction >= profile.ReactionDelay) ready = Mathf.Min(delay, ready + dt);
+            }
+            HasShotLane = window;
+            AimPoint = aim;
+            var shots = actor.Shots;
+            var fire = window && armed && ready >= delay;
+            foreach (var gun in actor.Installations)
+                if (gun.State.Remaining == 0)
+                    for (var slot = 0; slot < gun.Definition.SlotCount; slot++)
+                        if (gun.State.Select(slot)) break;
+            actor.Control(new WeaponCommand(aim, fire), dt, default, CanRelease);
+            if (actor.Shots != shots) BeginShot();
+
+            bool CanRelease(GunMount gun)
+            {
+                var distance = Vector3.Distance(gun.Muzzle.position, center);
+                if (distance > range || !HasLane(center, gun.Muzzle.position)) return false;
+                var flight = Mathf.Max(.02f, (distance - 1.5f) / gun.State.SelectedAmmo.Speed);
+                return !actor.World.Predict(actor, gun.Muzzle.position, gun.Direction, flight, out _, out _,
+                    out var zone, installation: gun) || zone != null;
+            }
+        }
+
         internal static bool FitsElevation(Vector3 direction, Vector3 up, WeaponDefinition profile)
         {
             var elevation = Mathf.Asin(Mathf.Clamp(Vector3.Dot(direction.normalized, up), -1f, 1f)) * Mathf.Rad2Deg;
@@ -87,9 +135,10 @@ namespace Penetration.Vehicle
                    zone != null;
         }
 
-        private bool HasLane(Vector3 point)
+        private bool HasLane(Vector3 point) => HasLane(point, actor.Mount.Muzzle.position);
+
+        private bool HasLane(Vector3 point, Vector3 origin)
         {
-            var origin = actor.Mount.Muzzle.position;
             var segment = point - origin;
             return !actor.World.Trace(origin, segment.normalized, segment.magnitude, actor, out var hit,
                        out var zone) || zone != null || hit.Collider.attachedRigidbody != null &&

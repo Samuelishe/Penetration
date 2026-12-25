@@ -5,7 +5,7 @@ namespace Penetration.Combat
 {
     public enum CriticalEffect { None, Fire, Detonation }
     public enum DestructionCause { None, Hull, Fire, Ammunition }
-    [Flags] public enum CrewRole { Driver = 1, Gunner = 2, Loader = 4, Commander = 8 }
+    [Flags] public enum CrewRole { Driver = 1, Gunner = 2, Loader = 4, Commander = 8, Transmission = 16 }
     public enum Compartment { Hull, Turret }
 
     [Serializable]
@@ -44,11 +44,13 @@ namespace Penetration.Combat
     {
         public string Label, Purpose;
         public CrewRole Roles;
+        public string InstallationId;
         public float Integrity;
         public LocalHitBox Volume;
 
         internal bool IsValid => !string.IsNullOrWhiteSpace(Label) && CombatNumbers.Positive(Integrity) &&
-            Roles != 0 && (Roles & ~(CrewRole.Driver | CrewRole.Gunner | CrewRole.Loader | CrewRole.Commander)) == 0 &&
+            Roles != 0 && (Roles & ~(CrewRole.Driver | CrewRole.Gunner | CrewRole.Loader | CrewRole.Commander |
+                CrewRole.Transmission)) == 0 &&
             Volume.IsValid;
     }
 }

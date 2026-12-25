@@ -1,11 +1,14 @@
+using System;
 using UnityEngine;
+using Penetration.Vehicle;
 
 namespace Penetration.Combat
 {
-    [DisallowMultipleComponent, RequireComponent(typeof(CombatWorld), typeof(CombatEffects))]
+    [DefaultExecutionOrder(5), DisallowMultipleComponent, RequireComponent(typeof(CombatWorld), typeof(CombatEffects))]
     public sealed class ProvingGroundRange : MonoBehaviour
     {
         [SerializeField] private CombatVehicle player;
+        [SerializeField] private GameObject alternate;
         [SerializeField] private CombatVehicle[] targets;
         [SerializeField] private Transform servicePad;
         private CombatWorld world;
@@ -24,9 +27,22 @@ namespace Penetration.Combat
             servicePad = pad;
         }
 
+        public void ConfigureAlternate(GameObject prefab) => alternate = prefab;
+
         private void Awake()
         {
             world = GetComponent<CombatWorld>();
+            var option = alternate != null ? alternate.GetComponent<CombatVehicle>() : null;
+            player = VehicleSelection.Spawn(player, option, VehicleSelection.PlayerMarkI, VehicleSelection.PlayerPaint);
+            if (option != null)
+            {
+                var point = new Vector3(-8f, .04f, 16f);
+                if (Terrain.activeTerrain is { } ground)
+                    point.y += ground.SampleHeight(point) + ground.transform.position.y;
+                var target = Instantiate(option, point, Quaternion.Euler(0f, 148f, 0f), transform);
+                Array.Resize(ref targets, targets.Length + 1);
+                targets[^1] = VehicleSelection.Spawn(target, null, false, 0, true);
+            }
             props = GetComponentsInChildren<CombatVehicle>();
         }
 
@@ -54,7 +70,7 @@ namespace Penetration.Combat
                     world.TrainingImpact(player, module.Id, 18, half);
                     world.TrainingImpact(player, module.Id, 18, half);
                 }
-                else if (module.Id == ModuleId.Gun)
+                else if (module.Id == player.Mount.GunModule)
                     world.TrainingImpact(player, module.Id, 18, module.Integrity - module.DamagedAt + 1f);
             }
             return true;

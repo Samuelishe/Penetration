@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Penetration.Vehicle;
 
 namespace Penetration.Combat
 {
@@ -9,6 +10,7 @@ namespace Penetration.Combat
     {
         [SerializeField] private TankCombatProfile profile;
         [SerializeField] private GunMount mount;
+        [SerializeField] private GunMount[] installations = Array.Empty<GunMount>();
         [SerializeField] private MeshFilter[] sightingMeshes = Array.Empty<MeshFilter>();
         [SerializeField] private ArmorBinding[] armorBindings = Array.Empty<ArmorBinding>();
         [SerializeField] private string label = "Renault FT";
@@ -16,6 +18,10 @@ namespace Penetration.Combat
         internal DamageLayout Layout { get; private set; }
         private readonly List<DamageContact> components = new();
         private Rigidbody body;
+        private TrackedVehicle tracks;
+        private GunMount[] guns;
+        private int focus;
+        private float exposure;
         private Renderer[] renders;
         private MaterialPropertyBlock burn;
         private float indicatorHeight;
@@ -26,13 +32,17 @@ namespace Penetration.Combat
         private GameObject turretDebris;
         public TankCombatProfile Profile => profile;
         public string Label => label;
-        internal string ModelName => mount == null ? "Учебная мишень" :
+        internal string ModelName => guns.Length == 0 ? "Учебная мишень" :
             string.IsNullOrEmpty(profile.ModelName) ? label : profile.ModelName;
         internal Vector3 IndicatorAnchor => transform.TransformPoint(Vector3.up * indicatorHeight) + Vector3.up * .18f;
-        public GunMount Mount => mount;
+        public GunMount Mount => guns == null || guns.Length == 0 ? mount : guns[focus];
+        public IReadOnlyList<GunMount> Installations => guns;
+        public VehicleMassClass MassClass => profile.MassThresholds.Classify(tracks != null ? tracks.Profile.Mass : 0f);
+        public VehicleRole Role => profile.Role;
+        internal bool HasMassClass => tracks != null;
         public CombatWorld World { get; private set; }
         public VehicleDamageState Damage { get; private set; }
-        public WeaponState Weapon { get; private set; }
+        public WeaponState Weapon => Mount?.State;
         public int Shots { get; private set; }
         public Impact LastImpact { get; private set; }
         public Impact LastReceivedImpact { get; private set; }
@@ -41,13 +51,30 @@ namespace Penetration.Combat
         public float RepairedUntil { get; private set; }
         public Vector3 LastShotPosition { get; private set; }
         public Vector3 LastShotDirection { get; private set; }
-        public bool CanFire => !Damage.IsDestroyed && Damage.HasCrew && Damage.Factor(ModuleId.Gun) > 0f;
+        public bool CanFire => Array.Exists(guns, gun => gun.Group == ArmamentGroup.Main && CanOperate(gun));
+        internal bool MainLoaded => Array.Exists(guns, gun => gun.Group == ArmamentGroup.Main &&
+            CanOperate(gun) && gun.State.Loaded);
+        internal float MainReload
+        {
+            get
+            {
+                if (guns.Length == 1) return guns[0].State.Reload;
+                var reload = float.PositiveInfinity;
+                foreach (var gun in guns)
+                    if (gun.Group == ArmamentGroup.Main && CanOperate(gun) && gun.State.Remaining > 0)
+                        reload = Mathf.Min(reload, gun.State.Reload);
+                return float.IsPositiveInfinity(reload) ? 0f : reload;
+            }
+        }
         public float RepairNormalized => Damage.RepairRemaining / profile.RepairCooldown;
         public bool IsDestroyed => Damage != null && Damage.IsDestroyed;
         internal MeshFilter[] SightingMeshes => sightingMeshes;
         internal bool BattleVisible { get; private set; } = true;
         internal Vector3 PhysicsPosition => body != null ? body.position : transform.position;
         internal Quaternion PhysicsRotation => body != null ? body.rotation : transform.rotation;
+        internal float Concealment => exposure > 0f ? profile.FiringConcealment :
+            body != null && (body.linearVelocity.sqrMagnitude > .09f || body.angularVelocity.sqrMagnitude > .04f)
+                ? profile.MovingConcealment : profile.StationaryConcealment;
 
         public void Configure(TankCombatProfile data, GunMount gunMount, string displayName)
         {
@@ -56,11 +83,32 @@ namespace Penetration.Combat
             label = displayName;
         }
 
+        public void ConfigureInstallations(TankCombatProfile data, string displayName, GunMount[] gunMounts,
+            MeshFilter[] armorSurfaces, ArmorPlate[] plates)
+        {
+            Configure(data, null, displayName);
+            installations = gunMounts;
+            armorBindings = new ArmorBinding[armorSurfaces.Length];
+            for (var index = 0; index < armorBindings.Length; index++)
+                armorBindings[index] = new ArmorBinding { Surface = armorSurfaces[index], Plate = plates[index] };
+        }
+
         private void Awake()
         {
             if (profile == null || !profile.IsValid())
                 throw new InvalidOperationException($"Invalid combat profile on {name}");
             body = GetComponent<Rigidbody>();
+            tracks = GetComponent<TrackedVehicle>();
+            guns = installations.Length > 0 ? installations : mount != null ? new[] { mount } : Array.Empty<GunMount>();
+            var ids = new HashSet<string>();
+            foreach (var gun in guns)
+            {
+                gun.Definition = gun.ConfiguredWeapon != null ? gun.ConfiguredWeapon : profile.MainWeapon;
+                if (gun.Definition == null || installations.Length > 0 && (string.IsNullOrWhiteSpace(gun.Id) ||
+                    !ids.Add(gun.Id)))
+                    throw new InvalidOperationException($"Invalid gun installation on {name}");
+                gun.State = new WeaponState(gun.Definition);
+            }
             Armor = new ArmorModel(transform);
             if (armorBindings.Length > 0)
             {
@@ -92,7 +140,11 @@ namespace Penetration.Combat
             Layout = new DamageLayout(profile, transform, mount == null ? null : mount.Turret);
             Damage.Destroyed += Burn;
             Damage.FireDamage += loss => World?.ReportFire(this, loss);
-            Weapon = new WeaponState(profile.MainWeapon);
+        }
+
+        internal void CycleOptics()
+        {
+            if (guns.Length > 1) focus = (focus + 1) % guns.Length;
         }
 
         public void Attach(CombatWorld world)
@@ -134,7 +186,8 @@ namespace Penetration.Combat
         internal void Advance(float seconds)
         {
             Damage.Tick(seconds);
-            Weapon.Tick(seconds);
+            foreach (var gun in guns) gun.State.Tick(seconds);
+            exposure = Mathf.Max(0f, exposure - seconds);
         }
 
         public bool Repair()
@@ -155,38 +208,79 @@ namespace Penetration.Combat
 
         public void Control(WeaponCommand command, float seconds) => Control(command, seconds, Vector3.zero);
 
-        internal ShotSpread Control(WeaponCommand command, float seconds, Vector3 viewNormal)
+        internal bool CanOperate(GunMount gun) => !Damage.IsDestroyed && Damage.HasCrew &&
+            Damage.Factor(gun.GunModule) > 0f &&
+            (gun.FireTolerance == 0f || Damage.Factor(gun.TraverseModule) > 0f &&
+                Damage.CrewEfficiency(CrewRole.Gunner, gun.Id) > 0f &&
+                Damage.CrewEfficiency(CrewRole.Loader, gun.Id) > 0f);
+
+        internal ShotSpread Control(WeaponCommand command, float seconds, Vector3 viewNormal,
+            Func<GunMount, bool> canRelease = null)
         {
             if (IsDestroyed || seconds <= 0f) return default;
-            var gunner = Damage.CrewEfficiency(CrewRole.Gunner);
-            var aimFactor = gunner * Damage.Factor(ModuleId.Gun);
-            Weapon.Select(command.SelectSlot);
-            var aim = ProjectileTrajectory.Elevate(mount.Muzzle.position, command.AimPoint, Weapon.SelectedAmmo);
-            mount.Aim(profile.MainWeapon, aim, aimFactor * Damage.Factor(ModuleId.Traverse), seconds, aimFactor);
-            var damaged = Damage.Condition(ModuleId.Gun) == ModuleCondition.Damaged;
-            Weapon.Aim(seconds, body == null ? 0f : body.linearVelocity.magnitude,
-                body == null ? 0f : body.angularVelocity.magnitude, mount.YawRate, mount.PitchRate, damaged, gunner);
+            foreach (var gun in guns) ControlGun(gun, command, seconds, viewNormal, canRelease);
+            return Mount == null ? default : Mount.AimSpread;
+        }
 
-            var direction = mount.Direction;
-            var muzzle = mount.Muzzle.position;
-            var ammunition = Weapon.SelectedAmmo;
+        private void ControlGun(GunMount gun, WeaponCommand command, float seconds, Vector3 viewNormal,
+            Func<GunMount, bool> canRelease)
+        {
+            var state = gun.State;
+            var gunner = Damage.CrewEfficiency(CrewRole.Gunner, gun.Id);
+            var aimFactor = gunner * Damage.Factor(gun.GunModule);
+            var traverse = Damage.Factor(gun.TraverseModule);
+            state.Select(command.SelectSlot);
+            var ammunition = state.SelectedAmmo;
+            var aim = ProjectileTrajectory.Elevate(gun.Muzzle.position, command.AimPoint, ammunition);
+            gun.Aim(gun.Definition, aim, aimFactor * traverse, seconds,
+                gun.FireTolerance > 0f ? aimFactor * traverse : aimFactor);
+            var damaged = Damage.Condition(gun.GunModule) == ModuleCondition.Damaged;
+            state.Aim(seconds, body == null ? 0f : body.linearVelocity.magnitude,
+                body == null ? 0f : body.angularVelocity.magnitude, gun.YawRate, gun.PitchRate, damaged, gunner);
+
+            var direction = gun.Direction;
+            var muzzle = gun.Muzzle.position;
             // Используем один снимок разброса до отдачи для выстрела и HUD.
-            var spread = new ShotSpread(muzzle, direction, command.AimPoint, viewNormal, ammunition, Weapon.Spread);
-            if (!command.Fire || World == null || !CanFire || !Weapon.Loaded) return spread;
-            if (World.FindMuzzleObstruction(this, mount.ElevatingPart.position, muzzle, direction) is { } obstruction)
+            var spread = new ShotSpread(muzzle, direction, command.AimPoint, viewNormal, ammunition, state.Spread);
+            gun.AimSpread = spread;
+            var fire = command.Fire && gun.Group == ArmamentGroup.Main;
+            var corrected = ProjectileTrajectory.Elevate(muzzle, command.AimPoint, ammunition);
+            gun.Readiness = !CanOperate(gun) ? GunReadiness.Disabled :
+                state.Remaining == 0 ? GunReadiness.Empty :
+                gun.FireTolerance > 0f && !gun.Fits(corrected) ? GunReadiness.OutsideSector :
+                state.Reload > 0f ? GunReadiness.Reloading :
+                gun.FireTolerance > 0f && Vector3.Angle(direction, corrected - muzzle) > gun.FireTolerance
+                    ? GunReadiness.Aiming : GunReadiness.Ready;
+            if (World == null || gun.Readiness != GunReadiness.Ready) return;
+            if ((fire || gun.FireTolerance > 0f) &&
+                World.FindMuzzleObstruction(this, gun.ElevatingPart.position, muzzle, direction,
+                    gun.FireTolerance > 0f) is { } obstruction)
             {
-                Report(new Impact(obstruction), null);
-                return spread;
+                gun.Readiness = GunReadiness.Obstructed;
+                if (fire) Report(new Impact(obstruction), null);
+                return;
             }
 
-            var loading = Damage.CrewEfficiency(CrewRole.Loader) * Damage.Factor(ModuleId.AmmoRack);
-            if (!Weapon.TryFire(spread, true, damaged, out var shotDirection, loading)) return spread;
+            if (!fire || canRelease != null && !canRelease(gun)) return;
+            var loading = Damage.CrewEfficiency(CrewRole.Loader, gun.Id) * Damage.Factor(gun.RackModule);
+            if (!state.TryFire(spread, true, damaged, out var shotDirection, loading,
+                    gun.FireTolerance > 0f ? CheckDispersedShot : null)) return;
             Shots++;
+            gun.Readiness = GunReadiness.Reloading;
             LastShotPosition = muzzle;
             LastShotDirection = shotDirection;
+            exposure = profile.ConcealmentRecovery;
             World.Launch(this, ammunition, muzzle, shotDirection);
-            mount.Kick();
-            return spread;
+            gun.Kick();
+
+            bool CheckDispersedShot(Vector3 launch)
+            {
+                if (World.FindMuzzleObstruction(this, gun.ElevatingPart.position, muzzle, launch, true)
+                    is not { } obstruction) return true;
+                gun.Readiness = GunReadiness.Obstructed;
+                Report(new Impact(obstruction), null);
+                return false;
+            }
         }
 
         private void Burn()
@@ -194,8 +288,12 @@ namespace Penetration.Combat
             foreach (var renderer in renders)
                 if (renderer is MeshRenderer)
                     renderer.SetPropertyBlock(burn);
-            mount?.SetRecoilAppearance(burn);
-            if (Damage.Cause == DestructionCause.Ammunition && mount != null) DetachTurret();
+            foreach (var gun in guns) gun.SetRecoilAppearance(burn);
+            if (Damage.Cause == DestructionCause.Ammunition)
+            {
+                if (mount != null) DetachTurret();
+                else if (BattleVisible) World?.Detonation(transform.position + transform.up * 1.4f);
+            }
             if (BattleVisible) World?.WreckSmoke(transform.position + transform.up * 1.4f);
         }
 
@@ -210,19 +308,24 @@ namespace Penetration.Combat
                 turretDebris = null;
             }
             Damage.Reset();
-            Weapon.Reset();
-            mount?.ResetPose();
+            foreach (var gun in guns)
+            {
+                gun.State.Reset();
+                gun.ResetPose();
+                gun.SetRecoilAppearance(null);
+                gun.AimSpread = default;
+                gun.Readiness = GunReadiness.Aiming;
+            }
             foreach (var r in renders)
                 if (r is MeshRenderer)
                     r.SetPropertyBlock(null);
-            mount?.SetRecoilAppearance(null);
             Shots = 0;
             FeedbackUntil = RepairedUntil = 0f;
             LastImpact = default;
             LastReceivedImpact = default;
             LastZone = null;
             LastShotPosition = LastShotDirection = Vector3.zero;
-            smokeTimer = 0f;
+            smokeTimer = exposure = 0f;
         }
 
         public Impact Receive(Shot shot, CombatHitZone zone, Vector3 normal)

@@ -37,9 +37,10 @@ namespace Penetration.Vehicle
         {
             var separation = (target.PhysicsPosition - observer.PhysicsPosition).sqrMagnitude;
             if (proximity > 0f && separation <= proximity * proximity) return true;
-            if (separation > range * range) return false;
+            var adjustedRange = range * (1f - target.Concealment);
+            if (separation > adjustedRange * adjustedRange) return false;
 
-            var origin = observer.PhysicsPosition + observer.PhysicsRotation * new Vector3(0f, 1.95f, .27f);
+            var origin = observer.PhysicsPosition + observer.PhysicsRotation * observer.Profile.ViewOrigin;
             var physicalPose = Matrix4x4.TRS(target.PhysicsPosition, target.PhysicsRotation, target.transform.lossyScale);
             var correction = physicalPose * target.transform.worldToLocalMatrix;
             foreach (var part in target.SightingMeshes)

@@ -40,11 +40,13 @@ namespace Penetration.Vehicle
             originalSlots = painted.Select(renderer => renderer.sharedMaterials).ToArray();
         }
 
-        public void CyclePaint()
+        public void CyclePaint() => SelectPaint((paintIndex + 1) % Mathf.Max(1, paints.Length));
+
+        public void SelectPaint(int index)
         {
-            if (paints.Length < 2)
+            if ((uint)index >= paints.Length || index == paintIndex)
                 return;
-            paintIndex = (paintIndex + 1) % paints.Length;
+            paintIndex = index;
             var finish = paints[paintIndex];
             for (var renderer = 0; renderer < painted.Length; renderer++)
             {
