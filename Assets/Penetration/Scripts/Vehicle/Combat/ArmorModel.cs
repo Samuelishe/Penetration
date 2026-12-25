@@ -114,13 +114,16 @@ namespace Penetration.Combat
         }
 
         internal void Trace(Ray ray, float distance, HashSet<(CombatVehicle, ArmorPlate)> crossed,
-            ref CombatContact closest, ref bool found)
+            ref CombatContact closest, ref bool found, Transform excludedAssembly = null)
         {
             var delta = root.position - ray.origin;
             var along = Mathf.Clamp(Vector3.Dot(delta, ray.direction), 0f, found ? closest.Distance : distance);
             if ((delta - along * ray.direction).sqrMagnitude > radius * radius) return;
             foreach (var surface in surfaces)
+            {
+                if (excludedAssembly != null && surface.Visual.transform.IsChildOf(excludedAssembly)) continue;
                 surface.Trace(ray, distance, crossed, ref closest, ref found);
+            }
         }
     }
 

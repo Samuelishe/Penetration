@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7338179358374449571}
   - component: {fileID: 3145848803525006895}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Raised approach
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 449796897098374566}
   serializedVersion: 2
   m_LocalRotation: {x: -0.19080901, y: 0, z: 0, w: 0.9816272}
-  m_LocalPosition: {x: -1.32, y: 0.94, z: 2.02}
+  m_LocalPosition: {x: -1.32, y: 0.985, z: 2.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -51,7 +51,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.49, y: 0.52, z: 3.85}
+  m_Size: {x: 0.49, y: 0.44, z: 3.85}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1664098816747143214
 GameObject:
@@ -119,7 +119,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7032673865134691906}
   - component: {fileID: 413768603109760106}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Lower track
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -259,7 +259,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8504048411550778513}
   - component: {fileID: 504537899163834360}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Sponson
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -312,7 +312,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1809303557713828666}
   - component: {fileID: 1713562877933109627}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Raised approach
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -328,7 +328,7 @@ Transform:
   m_GameObject: {fileID: 3466074606523762471}
   serializedVersion: 2
   m_LocalRotation: {x: -0.19080901, y: 0, z: 0, w: 0.9816272}
-  m_LocalPosition: {x: 1.32, y: 0.94, z: 2.02}
+  m_LocalPosition: {x: 1.32, y: 0.985, z: 2.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -353,7 +353,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.49, y: 0.52, z: 3.85}
+  m_Size: {x: 0.49, y: 0.44, z: 3.85}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &3827074112337337336
 GameObject:
@@ -404,7 +404,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5168014732186946098}
   - component: {fileID: 3243726792722804394}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Hull
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -457,7 +457,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1912865316901912470}
   - component: {fileID: 2121855084025390857}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Lower track
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -643,19 +643,19 @@ MonoBehaviour:
   - Surface: {fileID: 831938045902622525}
     Plate:
       label: "\u0420\u0443\u0431\u043A\u0430"
-      millimeters: 49
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 6533026202839352461}
     Plate:
       label: "\u041B\u044E\u043A \u0440\u0443\u0431\u043A\u0438"
-      millimeters: 29
+      millimeters: 38
       module: 0
       external: 0
   - Surface: {fileID: 7082561274988755572}
     Plate:
       label: "\u041B\u044E\u043A \u0440\u0443\u0431\u043A\u0438"
-      millimeters: 29
+      millimeters: 38
       module: 0
       external: 0
   - Surface: {fileID: 3153634181922858548}
@@ -673,43 +673,43 @@ MonoBehaviour:
   - Surface: {fileID: 7867745661814970345}
     Plate:
       label: "\u041D\u0438\u0436\u043D\u0438\u0439 \u043B\u043E\u0431"
-      millimeters: 44
+      millimeters: 82
       module: 0
       external: 0
   - Surface: {fileID: 1663122307418156185}
     Plate:
       label: "\u041D\u0430\u043A\u043B\u043E\u043D\u043D\u044B\u0439 \u043B\u043E\u0431"
-      millimeters: 58
+      millimeters: 83
       module: 0
       external: 0
   - Surface: {fileID: 7918083766440961589}
     Plate:
       label: "\u0411\u043E\u0440\u0442 \u043A\u043E\u0440\u043F\u0443\u0441\u0430"
-      millimeters: 28
+      millimeters: 23
       module: 0
       external: 0
   - Surface: {fileID: 7185933670844226846}
     Plate:
       label: "\u0411\u043E\u0440\u0442 \u043A\u043E\u0440\u043F\u0443\u0441\u0430"
-      millimeters: 28
+      millimeters: 23
       module: 0
       external: 0
   - Surface: {fileID: 7566078391732544608}
     Plate:
       label: "\u041B\u043E\u0431 \u043A\u043E\u0440\u043F\u0443\u0441\u0430"
-      millimeters: 55
+      millimeters: 90
       module: 0
       external: 0
   - Surface: {fileID: 3349843573238402715}
     Plate:
       label: "\u041A\u043E\u0440\u043C\u0430"
-      millimeters: 21
+      millimeters: 51
       module: 0
       external: 0
   - Surface: {fileID: 8095789228639680832}
     Plate:
       label: "\u041A\u043E\u0440\u043C\u043E\u0432\u043E\u0439 \u0441\u043A\u043E\u0441"
-      millimeters: 24
+      millimeters: 48
       module: 0
       external: 0
   - Surface: {fileID: 6203021638184062062}
@@ -727,301 +727,301 @@ MonoBehaviour:
   - Surface: {fileID: 1166054498726574512}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 1265409762777655358}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 4875900607518228146}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 7884992984642156559}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 8519436496897494868}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 9143446143703588212}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 7384953816085352527}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 7808255883380272000}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 6936947341217708359}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 3084768245746454592}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 4437553960785525272}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 6043155570454914316}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 4004621051989352124}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 6081214809249170296}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 4919408553297566502}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 1492346168899351983}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 469374285245155194}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 7985454504466242563}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 6006335669480012812}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 1494225637690384018}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 8930959511797081625}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 4986697492894103932}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 5784487083178791009}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 7486879100882261217}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 6207064384960223769}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 6939108897174156919}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 161626463239601176}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 6434789689705268589}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 3892425514308956147}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 8838962864330160336}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 8739466287568078413}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 2359068870078336677}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 5358229754678599275}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 459136514794153593}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 58454666090334825}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 8149872122672578623}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 4539412735643138734}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u0411\u0440\u043E\u043D\u0435\u0432\u0430\u044F \u0440\u0430\u043C\u043A\u0430 \u0449\u0438\u0442\u0430"
+      millimeters: 100
       module: 0
       external: 0
   - Surface: {fileID: 1584570497134623738}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 2746861713382490007}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 4435260493294578621}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 8905019171778778199}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 660735201200821781}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 4717557695961014403}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 6406641320537827674}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 2391971153709276981}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 5514156563573263018}
     Plate:
       label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      millimeters: 32
       module: 0
       external: 0
   - Surface: {fileID: 4063049000927877329}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 2086345905536621275}
     Plate:
-      label: "\u0421\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 43
+      label: "\u041B\u0438\u0446\u0435\u0432\u0430\u044F \u0441\u0442\u0435\u043D\u043A\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
+      millimeters: 91
       module: 0
       external: 0
   - Surface: {fileID: 1126015517454661662}
     Plate:
       label: "\u0414\u0432\u0435\u0440\u0446\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 31
+      millimeters: 42
       module: 0
       external: 0
   - Surface: {fileID: 2230732944570678689}
     Plate:
       label: "\u0414\u0432\u0435\u0440\u0446\u0430 \u0441\u043F\u043E\u043D\u0441\u043E\u043D\u0430"
-      millimeters: 31
+      millimeters: 42
       module: 0
       external: 0
   - Surface: {fileID: 602239627482808655}
@@ -1063,19 +1063,19 @@ MonoBehaviour:
   - Surface: {fileID: 8202443807380456877}
     Plate:
       label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u043E\u0439 \u0449\u0438\u0442\u043E\u043A"
-      millimeters: 29
+      millimeters: 102
       module: 0
       external: 0
   - Surface: {fileID: 4119661934486584279}
     Plate:
       label: "\u0421\u043C\u043E\u0442\u0440\u043E\u0432\u043E\u0439 \u0449\u0438\u0442\u043E\u043A"
-      millimeters: 29
+      millimeters: 102
       module: 0
       external: 0
   - Surface: {fileID: 4353631831648320350}
     Plate:
       label: "\u041B\u0435\u0432\u044B\u0439 \u043E\u0440\u0443\u0434\u0438\u0439\u043D\u044B\u0439 \u0449\u0438\u0442"
-      millimeters: 55
+      millimeters: 105
       module: 0
       external: 0
   - Surface: {fileID: 3470865893799433285}
@@ -1087,7 +1087,7 @@ MonoBehaviour:
   - Surface: {fileID: 2822951259343628943}
     Plate:
       label: "\u041F\u0440\u0430\u0432\u044B\u0439 \u043E\u0440\u0443\u0434\u0438\u0439\u043D\u044B\u0439 \u0449\u0438\u0442"
-      millimeters: 55
+      millimeters: 105
       module: 0
       external: 0
   - Surface: {fileID: 7958170598193411462}
@@ -1313,7 +1313,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2074494826261018240}
   - component: {fileID: 8767935491088862425}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Casemate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1366,7 +1366,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7238135655247004027}
   - component: {fileID: 1180903601615726279}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Sponson
   m_TagString: Untagged
   m_Icon: {fileID: 0}

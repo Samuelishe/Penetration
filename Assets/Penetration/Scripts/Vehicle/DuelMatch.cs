@@ -128,9 +128,16 @@ namespace Penetration.Vehicle
                 opponentPose = OpeningPose(pair.Opponent, pair.Player);
             }
 
-            PlayerOpeningYaw = playerPose.rotation.eulerAngles.y;
+            player.ResetCombat();
+            opponent.ResetCombat();
+            Physics.SyncTransforms();
+            playerPose = GroundedPose(playerTracks, opponentTracks.Body, playerPose, opponentPose.position);
             Reset(player, playerTracks, playerPose);
+            Physics.SyncTransforms();
+            opponentPose = GroundedPose(opponentTracks, null, opponentPose, playerPose.position);
             Reset(opponent, opponentTracks, opponentPose);
+            PlayerOpeningYaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(
+                playerPose.rotation * Vector3.forward, Vector3.up)).eulerAngles.y;
             Physics.SyncTransforms();
             Outcome = Result.Active;
             time = untilSight = 0f;
@@ -143,16 +150,117 @@ namespace Penetration.Vehicle
         private Pose OpeningPose(Vector2 point, Vector2 toward)
         {
             var position = new Vector3(point.x, 0f, point.y);
-            position.y = terrain.transform.position.y + terrain.SampleHeight(position) + .045f;
             var direction = toward - point;
             return new Pose(position, Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.y)));
+        }
+
+        private Pose GroundedPose(TrackedVehicle tracks, Rigidbody pending, Pose anchor, Vector3 toward)
+        {
+            if (terrain == null) return anchor;
+            var physics = gameObject.scene.GetPhysicsScene();
+            var shapes = tracks.GetComponentsInChildren<Collider>();
+            var overlaps = new Collider[32];
+            var profile = tracks.Profile;
+            var last = profile.StationCount - 1;
+            var span = profile.GetMount(last, false).z - profile.GetMount(0, false).z;
+            for (var ring = 0; ring <= 8; ring++)
+            {
+                var count = ring == 0 ? 1 : 8;
+                for (var offset = 0; offset < count; offset++)
+                {
+                    var angle = offset * Mathf.PI / 4f;
+                    var point = anchor.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (ring * 1.5f);
+                    var forward = Vector3.ProjectOnPlane(toward - point, Vector3.up).normalized;
+                    if (forward.sqrMagnitude < .01f) forward = anchor.rotation * Vector3.forward;
+                    var flat = Quaternion.LookRotation(forward);
+                    var right = flat * Vector3.right;
+                    var front = (Height(0, last) + Height(1, last)) * .5f;
+                    var back = (Height(0, 0) + Height(1, 0)) * .5f;
+                    var lateral = (Height(1, 0) + Height(1, last) - Height(0, 0) - Height(0, last)) * .5f;
+                    var up = (Vector3.up - forward * ((front - back) / span) -
+                              right * (lateral / (2f * profile.HalfTrackGauge))).normalized;
+                    if (up.y < .978f) continue;
+                    var rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, up), up);
+                    var compression = Mathf.Min(profile.Travel, tracks.Body.mass * -Physics.gravity.y * up.y /
+                        (profile.StationCount * 2 * profile.Spring));
+                    var suspension = profile.RayLength - compression;
+                    var average = 0f;
+                    var highest = float.NegativeInfinity;
+                    for (var side = 0; side < 2; side++)
+                        for (var station = 0; station <= last; station++)
+                        {
+                            var foot = rotation * (profile.GetMount(station, side == 1) - Vector3.up * suspension);
+                            var level = GroundHeight(point + foot) - foot.y;
+                            average += level;
+                            highest = Mathf.Max(highest, level);
+                        }
+
+                    average /= profile.StationCount * 2;
+                    if (highest - average > .11f) continue;
+                    point.y = average + .02f;
+                    for (var lift = 0; lift <= 2; lift++, point.y += .04f)
+                        if (HasSpawnClearance(tracks, pending, shapes, physics, overlaps, point, rotation))
+                            return new Pose(point, rotation);
+
+                    float Height(int side, int station) =>
+                        GroundHeight(point + flat * profile.GetMount(station, side == 1));
+                }
+            }
+            throw new InvalidOperationException($"Нет свободной стартовой площадки для {tracks.name} у {anchor.position}.");
+        }
+
+        private float GroundHeight(Vector3 point) => terrain.transform.position.y + terrain.SampleHeight(point);
+
+        private bool HasSpawnClearance(TrackedVehicle tracks, Rigidbody pending, Collider[] shapes,
+            PhysicsScene physics, Collider[] overlaps, Vector3 position, Quaternion rotation)
+        {
+            var body = tracks.Body;
+            var delta = rotation * Quaternion.Inverse(tracks.transform.rotation);
+            foreach (var shape in shapes)
+            {
+                if (!shape.enabled || shape.isTrigger || shape.attachedRigidbody != body) continue;
+                var part = shape.transform;
+                var targetPosition = position + delta * (part.position - tracks.transform.position);
+                var targetRotation = delta * part.rotation;
+                var bounds = shape.bounds;
+                var center = position + delta * (bounds.center - tracks.transform.position);
+                var count = physics.OverlapBox(center, bounds.extents + Vector3.one * .01f, overlaps, delta,
+                    CombatCover.MovementLayers, QueryTriggerInteraction.Ignore);
+                if (count == overlaps.Length) return false;
+                for (var index = 0; index < count; index++)
+                {
+                    var other = overlaps[index];
+                    if (other is TerrainCollider || other.attachedRigidbody == body ||
+                        pending != null && other.attachedRigidbody == pending ||
+                        Physics.GetIgnoreLayerCollision(shape.gameObject.layer, other.gameObject.layer)) continue;
+                    if (Physics.ComputePenetration(shape, targetPosition, targetRotation,
+                            other, other.transform.position, other.transform.rotation, out _, out _)) return false;
+                }
+
+                if (shape is BoxCollider box)
+                {
+                    for (var x = -1; x <= 1; x++)
+                        for (var z = -2; z <= 2; z++)
+                            if (Buried(box.center + Vector3.Scale(box.size, new Vector3(x * .5f, -.5f, z * .25f))))
+                                return false;
+                }
+                else if (shape is MeshCollider mesh)
+                    foreach (var vertex in mesh.sharedMesh.vertices)
+                        if (Buried(vertex)) return false;
+
+                bool Buried(Vector3 local)
+                {
+                    var world = targetPosition + delta * part.TransformVector(local);
+                    return world.y < GroundHeight(world) + .015f;
+                }
+            }
+            return true;
         }
 
         private static void Reset(CombatVehicle actor, TrackedVehicle tracks, Pose spawn)
         {
             tracks.ResetAt(spawn.position, spawn.rotation);
             VehicleSelection.ResetTracks(actor);
-            actor.ResetCombat();
         }
 
         private void FixedUpdate() => Step(Time.fixedDeltaTime);

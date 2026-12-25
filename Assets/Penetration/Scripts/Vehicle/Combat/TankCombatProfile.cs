@@ -36,7 +36,6 @@ namespace Penetration.Combat
         [Range(0, 1)] public float InteriorMinimumFraction = .4f, MinimumCrewEfficiency = .38f;
         public ModuleSpec[] Modules = Array.Empty<ModuleSpec>();
         public CrewSpec[] Crew = Array.Empty<CrewSpec>();
-        public Vector3 TurretDebrisSize = new(.85f, .55f, .85f);
         public float TurretDebrisMass = 520f, TurretLaunchSpeed = 4.5f, TurretSpin = 3f;
 
         // Оценка наиболее уязвимого участка каждой проекции для выбора стойки ботом.
@@ -48,8 +47,7 @@ namespace Penetration.Combat
                 !MassThresholds.IsValid || !CombatNumbers.Positive(ViewRange) ||
                 !CombatNumbers.Positive(RepairCooldown) || !CombatNumbers.Positive(ExtinguisherCooldown) ||
                 InteriorMinimumFraction is not (>= 0f and <= 1f) || MinimumCrewEfficiency is not (> 0f and <= 1f) ||
-                !CombatNumbers.Positive(TurretDebrisSize.x) || !CombatNumbers.Positive(TurretDebrisSize.y) ||
-                !CombatNumbers.Positive(TurretDebrisSize.z) || !CombatNumbers.Positive(TurretDebrisMass) ||
+                !CombatNumbers.Positive(TurretDebrisMass) ||
                 !CombatNumbers.Nonnegative(TurretLaunchSpeed) || !CombatNumbers.Nonnegative(TurretSpin) ||
                 Modules == null || Crew == null || !Array.TrueForAll(Crew, member => member != null && member.IsValid))
                 return false;

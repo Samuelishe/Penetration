@@ -8,6 +8,7 @@ namespace Penetration.Combat
         private readonly WeaponDefinition definition;
         private readonly int[] counts;
         private readonly System.Random random;
+        private Vector2? nextSample;
         private float settledSpread;
         public int Selected { get; private set; }
         public int Remaining => counts[Selected];
@@ -51,25 +52,13 @@ namespace Penetration.Combat
         }
 
         internal bool TryFire(ShotSpread spread, bool permitted, bool damaged, out Vector3 direction,
-            float loading = 1f, Func<Vector3, bool> clear = null)
+            float loading = 1f)
         {
             direction = spread.Direction;
             if (!permitted || !Loaded || spread.Radius <= 0f)
                 return false;
-            var stability = 1f - Mathf.InverseLerp(settledSpread, definition.MaximumSpread, Spread);
-            var exponent = 1f + definition.SettledCenterBias * stability;
-            var close = 1f - Mathf.InverseLerp(definition.CloseFocusRange / 3f, definition.CloseFocusRange, spread.Travel);
-            var closeFocus = definition.CloseFocusChance * close * stability * stability * stability;
-            var sample = (float)random.NextDouble();
-            var inCore = sample < closeFocus;
-            var percentile = inCore ? sample / closeFocus : (sample - closeFocus) / (1f - closeFocus);
-            // На полном сведении вблизи часть выстрелов ложится плотнее вокруг центра.
-            var radius = Mathf.Sqrt(1f - Mathf.Pow(1f - percentile, 1f / exponent));
-            if (inCore) radius *= definition.CloseFocusRadius;
-            var theta = (float)random.NextDouble() * 2f * Mathf.PI;
-            var offset = .999f * radius * new Vector2(Mathf.Cos(theta), Mathf.Sin(theta));
-            direction = spread.LaunchDirection(offset, SelectedAmmo);
-            if (clear != null && !clear(direction)) return false;
+            direction = PreviewDirection(spread);
+            nextSample = null;
             counts[Selected]--;
             ReloadDuration = Reload = definition.ReloadSeconds * (damaged ? definition.DamagedReloadFactor : 1f) /
                                        Mathf.Max(.05f, loading);
@@ -77,8 +66,27 @@ namespace Penetration.Combat
             return true;
         }
 
+        internal Vector3 PreviewDirection(ShotSpread spread)
+        {
+            nextSample ??= new Vector2((float)random.NextDouble(), (float)random.NextDouble());
+            var stability = 1f - Mathf.InverseLerp(settledSpread, definition.MaximumSpread, Spread);
+            var exponent = 1f + definition.SettledCenterBias * stability;
+            var close = 1f - Mathf.InverseLerp(definition.CloseFocusRange / 3f, definition.CloseFocusRange, spread.Travel);
+            var closeFocus = definition.CloseFocusChance * close * stability * stability * stability;
+            var sample = nextSample.Value.x;
+            var inCore = sample < closeFocus;
+            var percentile = inCore ? sample / closeFocus : (sample - closeFocus) / (1f - closeFocus);
+            // На полном сведении вблизи часть выстрелов ложится плотнее вокруг центра.
+            var radius = Mathf.Sqrt(1f - Mathf.Pow(1f - percentile, 1f / exponent));
+            if (inCore) radius *= definition.CloseFocusRadius;
+            var theta = nextSample.Value.y * 2f * Mathf.PI;
+            var offset = .999f * radius * new Vector2(Mathf.Cos(theta), Mathf.Sin(theta));
+            return spread.LaunchDirection(offset, SelectedAmmo);
+        }
+
         public void Reset()
         {
+            nextSample = null;
             Selected = 0;
             for (var index = 0; index < counts.Length; index++)
                 counts[index] = definition.Slot(index).Capacity;

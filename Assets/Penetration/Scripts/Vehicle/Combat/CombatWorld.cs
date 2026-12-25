@@ -222,11 +222,9 @@ namespace Penetration.Combat
                 shell.ArmorResults.Add(new ArmorResult(hit, facing, stopped ? 0f : shell.Penetration, outcome));
             }
 
+            decals.Add(shot, outcome.Outcome, hit, out var point, out var normal);
             if (hit.Owner == null || hit.Owner.BattleVisible)
-            {
-                decals.Add(shot, outcome.Outcome, hit, out var point, out var normal);
                 effects?.Hit(outcome.Outcome, point, normal);
-            }
             return stopped;
         }
 
@@ -270,35 +268,69 @@ namespace Penetration.Combat
             return found;
         }
 
-        internal HitOutcome? FindMuzzleObstruction(CombatVehicle self, Vector3 breech, Vector3 muzzle,
-            Vector3 direction, bool checkArmor = false)
+        internal HitOutcome? FindMuzzleObstruction(CombatVehicle self, GunMount gun, Vector3 direction,
+            out Vector3 origin)
         {
-            const float radius = .032f;
-            var count = scenePhysics.OverlapSphere(muzzle, radius, overlaps,
-                CombatCover.ShotLayers, QueryTriggerInteraction.Ignore);
-            var inCover = false;
+            var muzzle = gun.Muzzle.position;
+            var breech = gun.ElevatingPart.position;
+            var barrel = muzzle - breech;
+            var axis = barrel.normalized;
+            origin = muzzle;
+            var obstruction = AtMuzzle(muzzle, self);
+            if (obstruction != null) return obstruction;
+
+            var count = scenePhysics.Raycast(muzzle, direction, hits, .42f, ~0, QueryTriggerInteraction.Ignore);
+            for (var index = 0; index < count; index++)
+                if (hits[index].collider.transform.IsChildOf(self.transform))
+                    return HitOutcome.OwnObstruction;
+            CombatContact ownContact = default;
+            var found = false;
+            self.Armor.Trace(new Ray(breech, axis), barrel.magnitude, null, ref ownContact, ref found, gun.Turret);
+            if (found) return HitOutcome.OwnObstruction;
+            if (gun.FireTolerance > 0f)
+            {
+                self.Armor.Trace(new Ray(muzzle, direction), 7f, null, ref ownContact, ref found);
+                if (found) return HitOutcome.OwnObstruction;
+            }
+            if (InsideAnotherVehicle(breech, self)) return HitOutcome.MuzzleInCover;
+            if (!Trace(breech, axis, barrel.magnitude, self, out var contact, out _)) return null;
+            if (contact.Owner == null || contact.Distance <= .02f) return HitOutcome.MuzzleInCover;
+
+            // Начинаем полёт перед первым баллистическим слоем, если броня уже пересекает ствол.
+            var entrance = contact.Point - axis * .016f;
+            obstruction = AtMuzzle(entrance, self);
+            if (obstruction != null) return obstruction;
+            if (!Trace(entrance, direction, .055f, self, out var next, out _) || next.Owner != contact.Owner)
+                return HitOutcome.MuzzleInCover;
+            origin = entrance;
+            return null;
+        }
+
+        private HitOutcome? AtMuzzle(Vector3 point, CombatVehicle self)
+        {
+            var count = scenePhysics.OverlapSphere(point, .032f, overlaps, CombatCover.ShotLayers | (1 << 2),
+                QueryTriggerInteraction.Ignore);
             for (var index = 0; index < count; index++)
             {
                 var candidate = overlaps[index];
                 if (candidate.transform.IsChildOf(self.transform)) return HitOutcome.OwnObstruction;
-                inCover = true;
+                if ((CombatCover.ShotLayers & (1 << candidate.gameObject.layer)) != 0 &&
+                    (candidate.attachedRigidbody == null ||
+                     !candidate.attachedRigidbody.TryGetComponent<CombatVehicle>(out _)))
+                    return HitOutcome.MuzzleInCover;
             }
+            return null;
+        }
 
-            count = scenePhysics.Raycast(muzzle, direction, hits, .42f, ~0, QueryTriggerInteraction.Ignore);
+        private bool InsideAnotherVehicle(Vector3 point, CombatVehicle self)
+        {
+            var count = scenePhysics.OverlapSphere(point, .012f, overlaps, Physics.AllLayers,
+                QueryTriggerInteraction.Ignore);
             for (var index = 0; index < count; index++)
-                if (hits[index].collider.transform.IsChildOf(self.transform))
-                    return HitOutcome.OwnObstruction;
-            if (checkArmor)
-            {
-                CombatContact contact = default;
-                var found = false;
-                self.Armor.Trace(new Ray(muzzle, direction), 7f, null, ref contact, ref found);
-                if (found) return HitOutcome.OwnObstruction;
-            }
-            var barrel = muzzle - breech;
-            return inCover || Trace(breech, barrel.normalized, barrel.magnitude, self, out _, out _)
-                ? HitOutcome.MuzzleInCover
-                : null;
+                if (overlaps[index].attachedRigidbody is { } body &&
+                    body.TryGetComponent<CombatVehicle>(out var actor) && actor != self)
+                    return true;
+            return false;
         }
 
         internal bool Predict(CombatVehicle self, Vector3 muzzle, Vector3 direction, float seconds,

@@ -62,7 +62,7 @@ namespace Penetration.EditorTools
             asset.PitchSpeed = 19f;
             asset.Depression = 12f;
             asset.Elevation = 20f;
-            asset.ReloadSeconds = 5.6f;
+            asset.ReloadSeconds = 6.4f;
             asset.MinimumSpread = .82f;
             asset.MaximumSpread = 4.25f;
             asset.MoveSpread = .42f;
@@ -97,7 +97,7 @@ namespace Penetration.EditorTools
             profile.MovingConcealment = .08f;
             profile.FiringConcealment = .01f;
             profile.ConcealmentRecovery = 4.25f;
-            profile.TacticalHullArmor = new Vector3(55, 28, 21);
+            profile.TacticalHullArmor = new Vector3(90, 23, 48);
             profile.Modules = new[]
             {
                 Module(ModuleId.Engine, "Двигатель", "Двигатель в средней части корпуса",
@@ -247,26 +247,34 @@ namespace Penetration.EditorTools
                 return new ArmorPlate(left ? "Левый ствол" : "Правый ствол", 16,
                     left ? ModuleId.Gun : ModuleId.SecondaryGun, true);
             if (name.StartsWith("Armor_Shield_", StringComparison.Ordinal))
-                return new ArmorPlate(left ? "Левый орудийный щит" : "Правый орудийный щит", 55);
+                return new ArmorPlate(left ? "Левый орудийный щит" : "Правый орудийный щит", 105);
             if (name.StartsWith("Armor_SponsonDoor_", StringComparison.Ordinal))
-                return new ArmorPlate("Дверца спонсона", 31);
+                return new ArmorPlate("Дверца спонсона", 42);
             if (name.StartsWith("Armor_SponsonRoof", StringComparison.Ordinal) ||
                 name.StartsWith("Armor_SponsonFloor", StringComparison.Ordinal))
                 return new ArmorPlate("Горизонталь спонсона", 23);
             if (name.StartsWith("Armor_Sponson_", StringComparison.Ordinal))
-                return new ArmorPlate("Стенка спонсона", 43);
-            if (name.StartsWith("Armor_Visor_", StringComparison.Ordinal)) return new ArmorPlate("Смотровой щиток", 29);
-            if (name.StartsWith("Armor_CabinHatch_", StringComparison.Ordinal)) return new ArmorPlate("Люк рубки", 29);
-            if (name.StartsWith("Armor_HullSide_", StringComparison.Ordinal)) return new ArmorPlate("Борт корпуса", 28);
+            {
+                var segment = name.Split('_')[3];
+                if (segment is "5" or "6" or "7" or "8")
+                    return new ArmorPlate("Броневая рамка щита", 100);
+                var front = segment == "9" || name.EndsWith("_Lower_8", StringComparison.Ordinal) ||
+                            name.EndsWith("_Lower_9", StringComparison.Ordinal);
+                return front ? new ArmorPlate("Лицевая стенка спонсона", 91) :
+                    new ArmorPlate("Стенка спонсона", 32);
+            }
+            if (name.StartsWith("Armor_Visor_", StringComparison.Ordinal)) return new ArmorPlate("Смотровой щиток", 102);
+            if (name.StartsWith("Armor_CabinHatch_", StringComparison.Ordinal)) return new ArmorPlate("Люк рубки", 38);
+            if (name.StartsWith("Armor_HullSide_", StringComparison.Ordinal)) return new ArmorPlate("Борт корпуса", 23);
             return name switch
             {
-                "Armor_Glacis" => new ArmorPlate("Наклонный лоб", 58),
-                "Armor_Nose" => new ArmorPlate("Лоб корпуса", 55),
-                "Armor_FrontLower" => new ArmorPlate("Нижний лоб", 44),
-                "Armor_Cabin" => new ArmorPlate("Рубка", 49),
+                "Armor_Glacis" => new ArmorPlate("Наклонный лоб", 83),
+                "Armor_Nose" => new ArmorPlate("Лоб корпуса", 90),
+                "Armor_FrontLower" => new ArmorPlate("Нижний лоб", 82),
+                "Armor_Cabin" => new ArmorPlate("Рубка", 100),
                 "Armor_RoofHatch" => new ArmorPlate("Верхний люк", 29),
-                "Armor_RearSlope" => new ArmorPlate("Кормовой скос", 24),
-                "Armor_RearLower" => new ArmorPlate("Корма", 21),
+                "Armor_RearSlope" => new ArmorPlate("Кормовой скос", 48),
+                "Armor_RearLower" => new ArmorPlate("Корма", 51),
                 "Armor_Roof" => new ArmorPlate("Крыша", 21),
                 _ => new ArmorPlate("Днище", 18)
             };
@@ -310,13 +318,14 @@ namespace Penetration.EditorTools
             {
                 Shape("Sponson", new Vector3(side * 1.63f, 1.34f, -.21f), new Vector3(.78f, 1.41f, 1.85f));
                 Shape("Lower track", new Vector3(side * 1.32f, .39f, -1.53f), new Vector3(.49f, .48f, 4.25f), 0, trackContact);
-                Shape("Raised approach", new Vector3(side * 1.32f, .94f, 2.02f), new Vector3(.49f, .52f, 3.85f),
+                Shape("Raised approach", new Vector3(side * 1.32f, .985f, 2.02f), new Vector3(.49f, .44f, 3.85f),
                     -22f, trackContact);
             }
 
             void Shape(string name, Vector3 position, Vector3 size, float pitch = 0, PhysicsMaterial material = null)
             {
                 var part = Child(node, name, position);
+                part.gameObject.layer = 2;
                 part.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                 var shape = part.gameObject.AddComponent<BoxCollider>();
                 shape.size = size;

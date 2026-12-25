@@ -218,7 +218,7 @@ namespace Penetration.Vehicle
         }
 
         private static Color GunColor(int index) => index == 0 ?
-            new Color(1f, .76f, .29f) : new Color(.44f, .86f, .91f);
+            new Color(1f, .64f, .23f) : new Color(.44f, .86f, .91f);
 
         private void UpdateGuns(CombatVehicle actor)
         {
@@ -307,27 +307,31 @@ namespace Penetration.Vehicle
             paint.lineWidth = 2f;
             Cross(paint, center);
 
-            if (gunRows == null) DrawGun(paint, camera, size, driver.AimSpread, shade, gold, true);
+            if (gunRows == null) DrawGun(paint, camera, size, driver.AimSpread, shade, gold);
             else
             {
                 for (var i = 0; i < driver.Combat.Installations.Count; i++)
                 {
                     var gun = driver.Combat.Installations[i];
-                    DrawGun(paint, camera, size, gun.AimSpread, shade, GunColor(i), gun == driver.Combat.Mount);
+                    if (gun.Group != ArmamentGroup.Main) continue;
+                    var color = GunColor(i);
+                    if (gun.Readiness != GunReadiness.Ready)
+                        color = Color.Lerp(new Color(.73f, .73f, .71f), color, .32f);
+                    DrawGun(paint, camera, size, gun.AimSpread, shade, color);
                 }
             }
         }
 
         private static void DrawGun(Painter2D paint, Camera camera, Vector2 size, ShotSpread spread, Color shade,
-            Color color, bool outline)
+            Color color)
         {
             if (spread.Direction.sqrMagnitude == 0f) return;
             var center = size * .5f;
             var view = camera.WorldToViewportPoint(spread.Center);
             var point = new Vector2(view.x * size.x, (1f - view.y) * size.y);
             if (view.z <= 0f) point = center + (center - point).normalized * size.y;
-            var onScreen = view.z > .08f && point.x > 10 && point.x < size.x - 10 &&
-                           point.y > 10 && point.y < size.y - 10;
+            var onScreen = view.z > .08f && point.x >= 0 && point.x <= size.x &&
+                           point.y >= 0 && point.y <= size.y;
             point.x = Mathf.Clamp(point.x, 11f, size.x - 11f);
             point.y = Mathf.Clamp(point.y, 11f, size.y - 11f);
 
@@ -337,7 +341,7 @@ namespace Penetration.Vehicle
             paint.strokeColor = color;
             paint.lineWidth = 1.8f;
             Diamond(paint, point);
-            if (!outline || !onScreen || spread.Radius <= 0f) return;
+            if (!onScreen || spread.Radius <= 0f) return;
             var depth = Vector3.Dot(camera.transform.forward, spread.Center - camera.transform.position);
             if (depth <= spread.Radius + camera.nearClipPlane) return;
             paint.strokeColor = shade;

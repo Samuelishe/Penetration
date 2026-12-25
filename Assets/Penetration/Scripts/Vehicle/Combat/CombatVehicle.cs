@@ -26,6 +26,14 @@ namespace Penetration.Combat
         private MaterialPropertyBlock burn;
         private float indicatorHeight;
         private float smokeTimer;
+        private struct TurretShape
+        {
+            internal Transform Part;
+            internal Pose Attached, Detached;
+        }
+
+        private Transform turretShapeParent;
+        private TurretShape[] turretShapes;
         private Transform turretParent;
         private Vector3 turretPosition;
         private Quaternion turretRotation;
@@ -109,11 +117,26 @@ namespace Penetration.Combat
                     throw new InvalidOperationException($"Invalid gun installation on {name}");
                 gun.State = new WeaponState(gun.Definition);
             }
+            if (mount != null)
+            {
+                turretShapeParent = transform.Find("R2 physical outline");
+                if (turretShapeParent != null)
+                    turretShapes = new[] { CaptureTurretShape("Girod casting"), CaptureTurretShape("Cupola") };
+            }
             Armor = new ArmorModel(transform);
             if (armorBindings.Length > 0)
             {
                 foreach (var binding in armorBindings)
-                    Armor.Add(new ArmorSurface(this, binding.Surface, (_, _, _) => binding.Plate));
+                {
+                    var visual = binding.Surface;
+                    foreach (var gun in guns)
+                        if (visual.transform == gun.ElevatingPart && gun.RecoilSurface != null)
+                        {
+                            visual = gun.RecoilSurface;
+                            break;
+                        }
+                    Armor.Add(new ArmorSurface(this, visual, (_, _, _) => binding.Plate));
+                }
             }
             else if (mount != null && profile.Id == RenaultFTArmor.ProfileId)
                 RenaultFTArmor.Bind(this, Armor);
@@ -231,7 +254,8 @@ namespace Penetration.Combat
             var traverse = Damage.Factor(gun.TraverseModule);
             state.Select(command.SelectSlot);
             var ammunition = state.SelectedAmmo;
-            var aim = ProjectileTrajectory.Elevate(gun.Muzzle.position, command.AimPoint, ammunition);
+            var aimPoint = AimBeyondBarrel(gun, command.AimPoint);
+            var aim = ProjectileTrajectory.Elevate(gun.Muzzle.position, aimPoint, ammunition);
             gun.Aim(gun.Definition, aim, aimFactor * traverse, seconds,
                 gun.FireTolerance > 0f ? aimFactor * traverse : aimFactor);
             var damaged = Damage.Condition(gun.GunModule) == ModuleCondition.Damaged;
@@ -240,47 +264,55 @@ namespace Penetration.Combat
 
             var direction = gun.Direction;
             var muzzle = gun.Muzzle.position;
-            // Используем один снимок разброса до отдачи для выстрела и HUD.
-            var spread = new ShotSpread(muzzle, direction, command.AimPoint, viewNormal, ammunition, state.Spread);
-            gun.AimSpread = spread;
             var fire = command.Fire && gun.Group == ArmamentGroup.Main;
-            var corrected = ProjectileTrajectory.Elevate(muzzle, command.AimPoint, ammunition);
+            var corrected = ProjectileTrajectory.Elevate(muzzle, AimBeyondBarrel(gun, command.AimPoint), ammunition);
             gun.Readiness = !CanOperate(gun) ? GunReadiness.Disabled :
                 state.Remaining == 0 ? GunReadiness.Empty :
                 gun.FireTolerance > 0f && !gun.Fits(corrected) ? GunReadiness.OutsideSector :
                 state.Reload > 0f ? GunReadiness.Reloading :
                 gun.FireTolerance > 0f && Vector3.Angle(direction, corrected - muzzle) > gun.FireTolerance
                     ? GunReadiness.Aiming : GunReadiness.Ready;
-            if (World == null || gun.Readiness != GunReadiness.Ready) return;
-            if ((fire || gun.FireTolerance > 0f) &&
-                World.FindMuzzleObstruction(this, gun.ElevatingPart.position, muzzle, direction,
-                    gun.FireTolerance > 0f) is { } obstruction)
+            var origin = muzzle;
+            if (World != null && gun.Readiness == GunReadiness.Ready &&
+                World.FindMuzzleObstruction(this, gun, direction, out origin) is { } obstruction)
             {
                 gun.Readiness = GunReadiness.Obstructed;
                 if (fire) Report(new Impact(obstruction), null);
-                return;
             }
 
-            if (!fire || canRelease != null && !canRelease(gun)) return;
+            // Используем один снимок разброса до отдачи для выстрела и HUD.
+            var spread = new ShotSpread(origin, direction, command.AimPoint, viewNormal, ammunition, state.Spread);
+            gun.AimSpread = spread;
+            if (World != null && gun.Readiness == GunReadiness.Ready &&
+                (gun.FireTolerance > 0f || origin != muzzle) &&
+                World.FindMuzzleObstruction(this, gun, state.PreviewDirection(spread), out origin)
+                    is { } dispersedObstruction)
+            {
+                gun.Readiness = GunReadiness.Obstructed;
+                if (fire) Report(new Impact(dispersedObstruction), null);
+            }
+
+            if (World == null || gun.Readiness != GunReadiness.Ready || !fire ||
+                canRelease != null && !canRelease(gun)) return;
             var loading = Damage.CrewEfficiency(CrewRole.Loader, gun.Id) * Damage.Factor(gun.RackModule);
-            if (!state.TryFire(spread, true, damaged, out var shotDirection, loading,
-                    gun.FireTolerance > 0f ? CheckDispersedShot : null)) return;
+            if (!state.TryFire(spread, true, damaged, out var shotDirection, loading)) return;
             Shots++;
             gun.Readiness = GunReadiness.Reloading;
-            LastShotPosition = muzzle;
+            LastShotPosition = origin;
             LastShotDirection = shotDirection;
             exposure = profile.ConcealmentRecovery;
-            World.Launch(this, ammunition, muzzle, shotDirection);
+            World.Launch(this, ammunition, origin, shotDirection);
             gun.Kick();
+        }
 
-            bool CheckDispersedShot(Vector3 launch)
-            {
-                if (World.FindMuzzleObstruction(this, gun.ElevatingPart.position, muzzle, launch, true)
-                    is not { } obstruction) return true;
-                gun.Readiness = GunReadiness.Obstructed;
-                Report(new Impact(obstruction), null);
-                return false;
-            }
+        private static Vector3 AimBeyondBarrel(GunMount gun, Vector3 target)
+        {
+            var pivot = gun.ElevatingPart.position;
+            var offset = target - pivot;
+            var length = Vector3.Distance(pivot, gun.Muzzle.position);
+            if (offset.sqrMagnitude < .0001f || offset.sqrMagnitude > length * length * 1.44f)
+                return target;
+            return pivot + offset.normalized * (2.5f * length);
         }
 
         private void Burn()
@@ -291,7 +323,7 @@ namespace Penetration.Combat
             foreach (var gun in guns) gun.SetRecoilAppearance(burn);
             if (Damage.Cause == DestructionCause.Ammunition)
             {
-                if (mount != null) DetachTurret();
+                if (turretShapes != null) DetachTurret();
                 else if (BattleVisible) World?.Detonation(transform.position + transform.up * 1.4f);
             }
             if (BattleVisible) World?.WreckSmoke(transform.position + transform.up * 1.4f);
@@ -303,6 +335,11 @@ namespace Penetration.Combat
             {
                 mount.Turret.SetParent(turretParent, false);
                 mount.Turret.SetLocalPositionAndRotation(turretPosition, turretRotation);
+                foreach (var shape in turretShapes)
+                {
+                    shape.Part.SetParent(turretShapeParent, false);
+                    shape.Part.SetLocalPositionAndRotation(shape.Attached.position, shape.Attached.rotation);
+                }
                 turretDebris.SetActive(false);
                 Destroy(turretDebris);
                 turretDebris = null;
@@ -376,6 +413,19 @@ namespace Penetration.Combat
             return transform.position + transform.up;
         }
 
+        private TurretShape CaptureTurretShape(string name)
+        {
+            var part = turretShapeParent.Find(name);
+            var turret = mount.Turret;
+            return new TurretShape
+            {
+                Part = part,
+                Attached = new Pose(part.localPosition, part.localRotation),
+                Detached = new Pose(turret.InverseTransformPoint(part.position),
+                    Quaternion.Inverse(turret.rotation) * part.rotation)
+            };
+        }
+
         private void DetachTurret()
         {
             var turret = mount.Turret;
@@ -383,15 +433,18 @@ namespace Penetration.Combat
             turretPosition = turret.localPosition;
             turretRotation = turret.localRotation;
             turretDebris = new GameObject("Detached turret");
-            turretDebris.transform.SetPositionAndRotation(turret.position, transform.rotation);
+            turretDebris.transform.SetPositionAndRotation(turret.position, turret.rotation);
             turret.SetParent(turretDebris.transform, true);
-            var collider = turretDebris.AddComponent<BoxCollider>();
-            collider.size = profile.TurretDebrisSize;
-            collider.center = new Vector3(0f, collider.size.y * .65f, 0f);
             var debris = turretDebris.AddComponent<Rigidbody>();
+            // Передаём штатный контур отливки и люка. На корпусе прежние опоры башни больше не остаются.
+            foreach (var shape in turretShapes)
+            {
+                shape.Part.SetParent(turretDebris.transform, false);
+                shape.Part.SetLocalPositionAndRotation(shape.Detached.position, shape.Detached.rotation);
+            }
             debris.mass = profile.TurretDebrisMass;
             debris.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            debris.linearVelocity = (body == null ? Vector3.zero : body.linearVelocity) +
+            debris.linearVelocity = (body == null ? Vector3.zero : body.GetPointVelocity(turret.position)) +
                 (transform.up + transform.right * .32f) * profile.TurretLaunchSpeed;
             debris.angularVelocity = (transform.forward + transform.right * .33f) * profile.TurretSpin;
             if (BattleVisible) World?.Detonation(turret.position);

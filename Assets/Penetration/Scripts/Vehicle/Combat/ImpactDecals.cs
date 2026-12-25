@@ -114,7 +114,7 @@ namespace Penetration.Combat
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            renderer.enabled = vehicle == null || !hidden.Contains(vehicle);
+            renderer.enabled = vehicle == null || vehicle.BattleVisible && !hidden.Contains(vehicle);
             properties.SetVector(Stamp, new Vector4(style, seed, highExplosive ? 1f : 0f, 0f));
             renderer.SetPropertyBlock(properties);
             marks.Enqueue(new Decal(renderer, mesh));
@@ -126,7 +126,7 @@ namespace Penetration.Combat
             else hidden.Add(vehicle);
             if (!vehicles.TryGetValue(vehicle, out var marks)) return;
             foreach (var mark in marks)
-                if (mark.Renderer != null) mark.Renderer.enabled = visible;
+                if (mark.Renderer != null) mark.Renderer.enabled = visible && vehicle.BattleVisible;
         }
 
         public void Clear()

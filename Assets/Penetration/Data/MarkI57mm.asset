@@ -20,7 +20,7 @@ MonoBehaviour:
   MaximumYaw: 46
   Depression: 12
   Elevation: 20
-  ReloadSeconds: 5.6
+  ReloadSeconds: 6.4
   MinimumSpread: 0.82
   MaximumSpread: 4.25
   Recovery: 0.98

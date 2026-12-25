@@ -91,11 +91,14 @@ namespace Penetration.Vehicle
             command = default;
             Body.position = position;
             Body.rotation = rotation;
-            Body.linearVelocity = Vector3.zero;
-            Body.angularVelocity = Vector3.zero;
+            if (!Body.isKinematic)
+            {
+                Body.linearVelocity = Vector3.zero;
+                Body.angularVelocity = Vector3.zero;
+                Body.WakeUp();
+            }
             Array.Clear(supports, 0, supports.Length);
             LeftTrack = RightTrack = default;
-            Body.WakeUp();
         }
 
         private void ApplyProfile()

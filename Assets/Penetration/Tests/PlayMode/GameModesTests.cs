@@ -36,7 +36,7 @@ namespace Penetration.Tests
             var point = FindCheckPoint(viewer);
             var solid = viewer.Inspect(point);
             Assert.That(solid.Outcome, Is.EqualTo(HitOutcome.Penetration));
-            Assert.That(solid.Plate.Millimeters, Is.EqualTo(49f));
+            Assert.That(solid.Plate.Label, Is.EqualTo("Щиток мехвода"));
             Assert.That(solid.Margin, Is.GreaterThan(10f));
             viewer.SelectRound(1);
             yield return null;
@@ -122,15 +122,16 @@ namespace Penetration.Tests
 
         private static Vector2 FindCheckPoint(ArmorViewer viewer)
         {
-            for (var y = .32f; y <= .55f; y += .025f)
-            for (var x = .44f; x <= .56f; x += .03f)
+            for (var y = .32f; y <= .65f; y += .015f)
+            for (var x = .42f; x <= .58f; x += .015f)
             {
                 var position = new Vector2(x, y);
                 var hit = viewer.Inspect(position);
-                if (hit.Plate?.Millimeters == 49f && hit.Facing > .96f)
+                if (hit.Plate?.Label == "Щиток мехвода" && hit.Margin > 10f &&
+                    hit.Plate.Effective(hit.Facing) > 45f)
                     return position;
             }
-            throw new AssertionException("Frontal lower plate was not found in the viewer.");
+            throw new AssertionException("Driver visor point that distinguishes AP and HE was not found.");
         }
     }
 }

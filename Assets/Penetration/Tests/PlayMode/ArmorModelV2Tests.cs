@@ -32,8 +32,8 @@ namespace Penetration.Tests
             driver.ResetToStart();
         }
 
-        [TestCase(.33f, 1.31f, 3f, -1f, "Верхний лоб", 75f, HitOutcome.Blocked)]
-        [TestCase(0f, .70f, 3f, -1f, "Нижний лоб", 49f, HitOutcome.Penetration)]
+        [TestCase(.33f, 1.31f, 3f, -1f, "Верхний лоб", 101f, HitOutcome.Blocked)]
+        [TestCase(0f, .70f, 3f, -1f, "Нижний лоб", 98f, HitOutcome.Blocked)]
         [TestCase(.12f, .76f, -2f, 1f, "Моторный отсек", 21f, HitOutcome.Penetration)]
         public void VisibleHullPlates(float x, float y, float z, float sign, string label,
             float thickness, HitOutcome outcome)
@@ -89,7 +89,7 @@ namespace Penetration.Tests
             Assert.That(world.LastArmorResults[0].Contact.Plate.Millimeters, Is.EqualTo(32f));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
             Fire(point + front, -front);
-            Assert.That(player.LastZone, Is.EqualTo("Смотровая щель мехвода"));
+            Assert.That(player.LastZone, Is.EqualTo("Щиток мехвода"));
             Assert.That(world.LastArmorResults[0].Contact.Plate.Millimeters, Is.EqualTo(32f));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
 
@@ -107,16 +107,40 @@ namespace Penetration.Tests
 
         [TestCase(-.178f, "Driver_Hatch_L")]
         [TestCase(.178f, "Driver_Hatch_R")]
-        public void DriverHatchesHave32Mm(float x, string meshName)
+        public void LowerDriverDoorsAreThickerThanTheVisor(float x, string meshName)
         {
             var outward = target.transform.TransformDirection(new Vector3(0f, .919f, .394f).normalized);
             Fire(At(x, 1.064f, 1.232f) + outward, -outward);
             var hit = world.LastArmorResults[0].Contact;
             Assert.That(hit.Surface.Visual.name, Is.EqualTo(meshName));
-            Assert.That(hit.Plate.Millimeters, Is.EqualTo(32f));
+            Assert.That(hit.Plate.Millimeters, Is.EqualTo(36f));
             AssertTriangleNormal(hit);
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
             Assert.That(target.Damage.Health, Is.EqualTo(430));
+        }
+
+        [TestCase(-.178f)]
+        [TestCase(.178f)]
+        public void LowerDoorsResistGrazingFireAndExposeAWindowFor95Mm(float x)
+        {
+            var outward = target.transform.TransformDirection(new Vector3(0f, .919f, .394f).normalized);
+            var point = At(x, 1.064f, 1.232f);
+            Assert.That(world.Trace(point + outward, -outward, 2f, player, out var hit, out var plate), Is.True);
+            Assert.That(plate.Label, Is.EqualTo("Нижняя дверца мехвода"));
+            var tangent = Vector3.ProjectOnPlane(-target.transform.forward, hit.Normal).normalized;
+            Check(.39f, 68f, HitOutcome.Blocked);
+            Check(.39f, 95f, HitOutcome.Penetration);
+            Check(.36f, 95f, HitOutcome.Blocked);
+            Check(.56f, 68f, HitOutcome.Penetration);
+
+            void Check(float facing, float penetration, HitOutcome outcome)
+            {
+                target.ResetCombat();
+                var direction = -facing * hit.Normal + Mathf.Sqrt(1f - facing * facing) * tangent;
+                Fire(hit.Point - direction * .02f, direction, penetration: penetration);
+                AssertSamePoint(hit, world.LastArmorResults[0].Contact);
+                Assert.That(player.LastImpact.Outcome, Is.EqualTo(outcome));
+            }
         }
 
         [Test]
@@ -140,7 +164,7 @@ namespace Penetration.Tests
 
         [TestCase(-.39f, false)]
         [TestCase(.39f, true)]
-        public void RoundedFrontCheeksHave72Mm(float x, bool rotateTurret)
+        public void RoundedFrontCheeksHave104Mm(float x, bool rotateTurret)
         {
             var origin = At(x, 1.66f, 2f);
             var direction = -target.transform.forward;
@@ -160,7 +184,7 @@ namespace Penetration.Tests
             Assert.That(result.Contact.Surface.Visual.name, Is.EqualTo("Turret_Girod_Casting"));
             AssertTriangleNormal(result.Contact);
             Assert.That(result.Contact.Plate.Label, Is.EqualTo("Лоб башни"));
-            Assert.That(result.Contact.Plate.Millimeters, Is.EqualTo(72f));
+            Assert.That(result.Contact.Plate.Millimeters, Is.EqualTo(104f));
             Assert.That(result.Facing, Is.InRange(.49f, .64f));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
             // Попадание по нормали отличает лобовую защиту от бортовой даже на скруглении.

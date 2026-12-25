@@ -278,8 +278,7 @@ MonoBehaviour:
       Anchor: 0
       Center: {x: 0.57, y: 1.1, z: -1.45}
       Size: {x: 0.4, y: 0.78, z: 0.43}
-  TurretDebrisSize: {x: 0.85, y: 0.55, z: 0.85}
   TurretDebrisMass: 520
   TurretLaunchSpeed: 4.5
   TurretSpin: 3
-  TacticalHullArmor: {x: 55, y: 28, z: 21}
+  TacticalHullArmor: {x: 90, y: 23, z: 48}

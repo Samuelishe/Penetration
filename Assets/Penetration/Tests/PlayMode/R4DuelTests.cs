@@ -305,12 +305,19 @@ namespace Penetration.Tests
             var origin = point - direction * 4f;
             var trace = duel.World.Trace(origin, direction, 6f, duel.Player, out var selected, out _, true);
             Assert.That(trace && selected.Transform.IsChildOf(opponent.transform), Is.False);
+            duel.World.ResetShots();
+            duel.World.SetArmorObserver(duel.Player);
             duel.World.Launch(duel.Player, duel.Player.Weapon.SelectedAmmo, origin, direction);
             for (var step = 0; step < 16 && duel.World.ActiveShells > 0; step++) duel.World.Step(Dt);
             Assert.That(opponent.Damage.Health, Is.EqualTo(430));
-            Assert.That(duel.World.ImpactCount(opponent), Is.EqualTo(1));
-            Assert.That(opponent.GetComponentsInChildren<MeshRenderer>().Single(r => r.name == "Impact decal").enabled,
-                Is.False);
+            var marks = opponent.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Impact decal").ToArray();
+            var contacts = duel.World.LastArmorResults;
+            TestContext.WriteLine(string.Join(", ", contacts.Select(hit => hit.Contact.Plate.Label)));
+            Assert.That(marks, Has.Length.EqualTo(contacts.Count));
+            Assert.That(marks.Any(mark => mark.transform.parent.name == "Hull"), Is.True);
+            Assert.That(marks.All(mark => !mark.enabled), Is.True);
+            opponent.SetBattleVisible(true);
+            Assert.That(marks.All(mark => mark.enabled), Is.True);
         }
 
         [Test]

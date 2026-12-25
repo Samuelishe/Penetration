@@ -89,6 +89,10 @@ namespace Penetration.Vehicle
             tracks.ResetAt(initial, Quaternion.Euler(0f, yaw, 0f));
             driver.enabled = true;
             yield return new WaitForSecondsRealtime(.45f);
+            orbit.Recenter(yaw, 3f, 7.5f);
+            yield return new WaitForSecondsRealtime(.45f);
+            AimAlongOptics(driver, orbit);
+            yield return Frame(destination, "04-Reticle-Orbit");
             for (var side = 0; side < actor.Installations.Count; side++)
             {
                 var gun = actor.Installations[side];
@@ -106,7 +110,7 @@ namespace Penetration.Vehicle
                 yield return Frame(destination, $"05-Fire-{side}");
             }
             orbit.Recenter(yaw, 3f, 3.4f);
-            for (var zoom = 0; zoom < 4; zoom++) orbit.Look(Vector2.zero, 1f);
+            orbit.Look(Vector2.zero, 1f);
             actor.Damage.DamageModule(ModuleId.Gun, 100f);
             yield return new WaitForSecondsRealtime(.45f);
             AimAlongOptics(driver, orbit);
@@ -199,7 +203,7 @@ namespace Penetration.Vehicle
             var target = range.Targets[0];
             var shell = range.Player.Weapon.SelectedAmmo;
             shell.Drop = 0f;
-            range.World.Launch(range.Player, shell, target.transform.TransformPoint(new Vector3(0f, .70f, 3f)),
+            range.World.Launch(range.Player, shell, target.transform.TransformPoint(new Vector3(0f, 1.30f, 3f)),
                 -target.transform.forward);
             range.World.Step(.04f);
             yield return new WaitForSecondsRealtime(.16f);

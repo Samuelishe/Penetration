@@ -274,10 +274,7 @@ namespace Penetration.Vehicle
             AimSpread = combat.Control(new WeaponCommand(aim, queuedFire, queuedSlot), seconds, cameraRay.direction);
             var blocked = world.Predict(combat, AimSpread.Muzzle, AimSpread.Direction,
                 AimSpread.FlightTime, out _, out var travel, out var zoneHit, visibleOnly: duel != null);
-            CoverBetweenGunAndTarget = (combat.Installations.Count > 1 ?
-                                           combat.Mount.Readiness == GunReadiness.Obstructed :
-                                           world.FindMuzzleObstruction(combat, combat.Mount.ElevatingPart.position,
-                                               AimSpread.Muzzle, AimSpread.Direction) != null) ||
+            CoverBetweenGunAndTarget = combat.Mount.Readiness == GunReadiness.Obstructed ||
                                        blocked && zoneHit == null && travel < MarkerTravel - .45f;
         }
 

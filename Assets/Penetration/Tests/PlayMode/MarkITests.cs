@@ -48,7 +48,7 @@ namespace Penetration.Tests
             AimAndFire(actor, leftAim);
             Assert.That(actor.Shots, Is.EqualTo(1), $"Left {left.Readiness} / right {right.Readiness}");
             Assert.That(Vector3.Distance(actor.LastShotPosition, left.Muzzle.position), Is.LessThan(.001f));
-            Assert.That(left.State.Reload, Is.EqualTo(5.6f).Within(.001f));
+            Assert.That(left.State.Reload, Is.EqualTo(6.4f).Within(.001f));
             Assert.That(left.State.Remaining, Is.EqualTo(21));
             Assert.That(actor.Concealment, Is.EqualTo(.01f));
 
@@ -57,7 +57,7 @@ namespace Penetration.Tests
             Assert.That(actor.Shots, Is.EqualTo(2), $"Left {left.Readiness} / right {right.Readiness}");
             Assert.That(Vector3.Distance(actor.LastShotPosition, right.Muzzle.position), Is.LessThan(.001f));
             Assert.That(right.State.Remaining, Is.EqualTo(21));
-            actor.Advance(5.7f);
+            actor.Advance(6.5f);
             Assert.That(actor.Concealment, Is.EqualTo(.18f));
             actor.Damage.DamageModule(left.GunModule, 200);
             actor.Control(new WeaponCommand(leftAim, true), 8f);
@@ -96,6 +96,7 @@ namespace Penetration.Tests
                 Assert.That(SceneManager.sceneCount, Is.EqualTo(1));
                 if (selection.Item1)
                     Assert.That(duel.Player.GetComponent<TrackedVehicleVisuals>().PaintIndex, Is.EqualTo(2));
+                VerifyRestarts(duel, selection);
             }
 
             yield return SceneManager.LoadSceneAsync(GameModes.Armor);
@@ -109,6 +110,92 @@ namespace Penetration.Tests
             viewer.SetTarget(0);
             Assert.That(viewer.Round.Penetration, Is.EqualTo(38));
             Assert.That(viewer.Target.Label, Is.EqualTo("Renault FT"));
+        }
+
+        private static void VerifyRestarts(DuelMatch duel, (bool, bool) selection)
+        {
+            var player = duel.Player.GetComponent<TrackedVehicle>();
+            var opponent = duel.Opponent.GetComponent<TrackedVehicle>();
+            var simulation = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            try
+            {
+                for (var opening = 0; opening < duel.OpeningCount; opening++)
+                {
+                    player.Body.angularVelocity = opponent.Body.angularVelocity = Vector3.right;
+                    player.Body.linearVelocity = opponent.Body.linearVelocity = Vector3.forward;
+                    duel.Restart(1921, opening);
+                    var playerStart = player.Body.position;
+                    var opponentStart = opponent.Body.position;
+                    foreach (var track in new[] { player, opponent })
+                    {
+                        Assert.That(track.Body.linearVelocity, Is.EqualTo(Vector3.zero));
+                        Assert.That(track.Body.angularVelocity, Is.EqualTo(Vector3.zero));
+                    }
+
+                    for (var tick = 0; tick < 125; tick++)
+                    {
+                        player.Step(.02f);
+                        opponent.Step(.02f);
+                        Physics.Simulate(.02f);
+                        Assert.That((player.Body.rotation * Vector3.up).y, Is.GreaterThan(.9f), duel.OpeningName);
+                        Assert.That((opponent.Body.rotation * Vector3.up).y, Is.GreaterThan(.9f), duel.OpeningName);
+                    }
+                    foreach (var track in new[] { player, opponent })
+                    {
+                        Assert.That(track.LeftTrack.Contacts, Is.GreaterThanOrEqualTo(2), duel.OpeningName);
+                        Assert.That(track.RightTrack.Contacts, Is.GreaterThanOrEqualTo(2), duel.OpeningName);
+                        Assert.That(track.Body.linearVelocity.magnitude, Is.LessThan(.18f), duel.OpeningName);
+                    }
+                    TestContext.WriteLine($"{selection}, {duel.OpeningName}: {playerStart:F2} / {opponentStart:F2}, " +
+                        $"drift {Vector3.Distance(playerStart, player.Body.position):F3} / " +
+                        $"{Vector3.Distance(opponentStart, opponent.Body.position):F3} m");
+                }
+            }
+            finally { Physics.simulationMode = simulation; }
+        }
+
+        [UnityTest]
+        public IEnumerator ClinchLaunchResolvesTheFirstArmorContactAndStillBlocksCover()
+        {
+            yield return LoadMarkIRange();
+            var range = Object.FindAnyObjectByType<ProvingGroundRange>();
+            var mark = range.Player;
+            var light = range.Targets[0];
+            var world = range.World;
+            var heading = Vector3.left;
+            var rotation = Quaternion.LookRotation(heading);
+            var start = new Vector3(6f, 9.43f, -.58f);
+            Assert.That(world.Trace(start, heading, 6f, light, out var surface, out _), Is.True);
+            Assert.That(surface.Owner, Is.SameAs(mark));
+            world.SetArmorObserver(light);
+
+            foreach (var gap in new[] { .075f, -.055f })
+            {
+                mark.ResetCombat();
+                light.ResetCombat();
+                world.ResetShots();
+                Freeze(light, start, rotation);
+                var desiredMuzzle = surface.Point - heading * gap;
+                Freeze(light, start + desiredMuzzle - light.Mount.Muzzle.position, rotation);
+                AimAndFire(light, surface.Point);
+                Assert.That(light.Shots, Is.EqualTo(1), $"Gap {gap:F3}, {light.Mount.Readiness}");
+                Assert.That(Vector3.Dot(surface.Point - light.LastShotPosition, heading), Is.GreaterThan(0f));
+                world.Step(.02f);
+                Assert.That(world.LastArmorResults[0].Contact.Plate, Is.SameAs(surface.Plate));
+                Assert.That(mark.Damage.Health, Is.EqualTo(580));
+            }
+
+            light.ResetCombat();
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = light.Mount.Muzzle.position - heading * .18f;
+            wall.transform.localScale = Vector3.one * .12f;
+            Physics.SyncTransforms();
+            AimAndFire(light, surface.Point);
+            Assert.That(light.Shots, Is.Zero);
+            Assert.That(light.Mount.Readiness, Is.EqualTo(GunReadiness.Obstructed));
+            Assert.That(light.LastImpact.Outcome, Is.EqualTo(HitOutcome.MuzzleInCover));
+            Object.Destroy(wall);
         }
 
         [UnityTest]
@@ -169,6 +256,116 @@ namespace Penetration.Tests
             world.Launch(null, shell, throughTrack, Vector3.right);
             world.Step(.10f);
             Assert.That(actor.Damage.Health, Is.EqualTo(530));
+        }
+
+        [UnityTest]
+        public IEnumerator RealArmorStopsFrontalFireAndExposesTheFlanks()
+        {
+            yield return LoadMarkIRange();
+            var range = Object.FindAnyObjectByType<ProvingGroundRange>();
+            var mark = range.Player;
+            var light = range.Targets[0];
+            var world = range.World;
+            Freeze(light, new Vector3(0, 8, 45));
+            var rounds = new[] { light.Weapon.SelectedAmmo, mark.Weapon.SelectedAmmo };
+            foreach (var target in new[] { mark, light })
+            foreach (var ammo in rounds)
+                foreach (var yaw in new[] { 0, 15, 20, 45, 90, 180 })
+                {
+                    var shooter = target == mark ? light : mark;
+                    world.SetArmorObserver(shooter);
+                    var outward = Quaternion.Euler(0f, yaw, 0f) * target.transform.forward;
+                    var right = Vector3.Cross(Vector3.up, outward);
+                    var directHits = 0;
+                    var directPenetrations = 0;
+                    var layeredHits = 0;
+                    var layeredPenetrations = 0;
+                    var zones = new System.Collections.Generic.SortedDictionary<string, int>();
+                    for (var row = 0; row < 10; row++)
+                        for (var column = -16; column <= 16; column++)
+                        {
+                            var grid = target == mark ? new Vector2(.235f, .205f) : new Vector2(.13f, .175f);
+                            var origin = target.transform.position + right * (column * grid.x + .067f) +
+                                         Vector3.up * (.46f + row * grid.y) + outward * 8f;
+                            if (!world.Trace(origin, -outward, 13f, shooter, out var hit, out _) ||
+                                hit.Owner != target) continue;
+                            target.ResetCombat();
+                            world.ResetShots();
+                            var launch = ProjectileTrajectory.Elevate(origin, hit.Point, ammo) - origin;
+                            world.Launch(shooter, ammo, origin, launch.normalized);
+                            for (var tick = 0; tick < 120 && world.ActiveShells != 0; tick++) world.Step(.02f);
+                            var first = world.LastArmorResults;
+                            Assert.That(first, Is.Not.Null, $"{yaw}°, {row}/{column}");
+                            Assert.That(first[0].Contact.Owner, Is.SameAs(target));
+                            var hull = first.FirstOrDefault(result => !result.Contact.Plate.External);
+                            if (hull.Contact.Owner == null) continue;
+                            var penetrated = target.Damage.Health < target.Damage.Maximum;
+                            if (first[0].Contact.Plate.External)
+                            {
+                                layeredHits++;
+                                if (penetrated) layeredPenetrations++;
+                            }
+                            else
+                            {
+                                directHits++;
+                                if (penetrated) directPenetrations++;
+                            }
+
+                            if (!penetrated) continue;
+                            var label = hull.Contact.Plate.Label;
+                            zones.TryGetValue(label, out var zoneHits);
+                            zones[label] = zoneHits + 1;
+                        }
+
+                    var fraction = (float)directPenetrations / directHits;
+                    TestContext.WriteLine($"{target.ModelName}, {ammo.Penetration:F0} mm, {yaw}°: " +
+                        $"{directPenetrations}/{directHits} direct, {layeredPenetrations}/{layeredHits} layered. " +
+                        string.Join(", ", zones.Select(pair => $"{pair.Key}: {pair.Value}")));
+                    Assert.That(directHits, Is.GreaterThan(24));
+                    if (target == mark && yaw == 0)
+                        Assert.That(fraction, ammo.Penetration < 90f
+                            ? Is.LessThan(.05f) : Is.InRange(.16f, .35f));
+                    if (yaw == 90)
+                        Assert.That(fraction, Is.GreaterThan(.58f));
+                    if (target == mark && yaw == 20 && ammo.Penetration > 90f)
+                        Assert.That(directPenetrations + layeredPenetrations, Is.GreaterThan(10));
+                    if (target == light && yaw == 0)
+                    {
+                        Assert.That(zones.Keys, Does.Contain("Щиток мехвода"));
+                        Assert.That(zones.Keys, Does.Contain("Верхний люк"));
+                        Assert.That(zones.Keys, Does.Not.Contain("Лоб башни"));
+                        Assert.That(zones.Keys, Does.Not.Contain("Маска орудия"));
+                        Assert.That(zones.Keys, Does.Not.Contain("Верхний лоб"));
+                        Assert.That(zones.Keys, Does.Not.Contain("Нижний лоб"));
+                    }
+                }
+        }
+
+        [UnityTest]
+        public IEnumerator EachBarrelTakesExternalDamageWithoutHullHpLoss()
+        {
+            yield return LoadMarkIRange();
+            var range = Object.FindAnyObjectByType<ProvingGroundRange>();
+            var mark = range.Player;
+            var light = range.Targets[0];
+            var world = range.World;
+            world.SetArmorObserver(light);
+            foreach (var gun in mark.Installations)
+            {
+                mark.ResetCombat();
+                world.ResetShots();
+                var bore = gun.Muzzle.position - gun.Direction * .20f;
+                world.Launch(light, light.Weapon.SelectedAmmo, bore + Vector3.up * .60f, Vector3.down);
+                for (var tick = 0; tick < 120 && world.ActiveShells != 0; tick++) world.Step(.02f);
+                var contacts = world.LastArmorResults;
+                Assert.That(contacts, Has.Count.EqualTo(1));
+                Assert.That(contacts[0].Impact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
+                Assert.That(contacts[0].Contact.Plate.Module, Is.EqualTo(gun.GunModule));
+                Assert.That(mark.Damage.Health, Is.EqualTo(650));
+                Assert.That(mark.Damage.Condition(gun.GunModule), Is.EqualTo(ModuleCondition.Damaged));
+                Assert.That(mark.Installations.Where(other => other != gun)
+                    .All(other => mark.Damage.Condition(other.GunModule) == ModuleCondition.Sound), Is.True);
+            }
         }
 
         [UnityTest]
@@ -245,6 +442,76 @@ namespace Penetration.Tests
         }
 
         [UnityTest]
+        public IEnumerator ContactUsesVehicleMassAndDamageReducedTraction()
+        {
+            yield return LoadMarkIRange();
+            var range = Object.FindAnyObjectByType<ProvingGroundRange>();
+            var mark = range.Player;
+            var ft = range.Targets[0];
+            var heavy = mark.GetComponent<TrackedVehicle>();
+            var light = ft.GetComponent<TrackedVehicle>();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.SetPositionAndRotation(new Vector3(110f, 49.5f, 100f), Quaternion.identity);
+            floor.transform.localScale = new Vector3(28f, 1f, 38f);
+            var simulation = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            try
+            {
+                Assert.That(heavy.Body.mass, Is.EqualTo(28000f));
+                Assert.That(light.Body.mass, Is.EqualTo(6700f));
+                Assert.That(heavy.Profile.TrackForce, Is.GreaterThan(light.Profile.TrackForce * 3f));
+                var healthy = Push(false);
+                var damaged = Push(true);
+                TestContext.WriteLine($"Mark I net push: {healthy:F2} m healthy, {damaged:F2} m with critical engine.");
+                Assert.That(healthy, Is.GreaterThan(.6f));
+                Assert.That(damaged, Is.LessThan(healthy - .45f));
+            }
+            finally
+            {
+                Physics.simulationMode = simulation;
+                Object.Destroy(floor);
+            }
+
+            float Push(bool damage)
+            {
+                mark.ResetCombat();
+                ft.ResetCombat();
+                foreach (var track in new[] { heavy, light })
+                {
+                    track.Body.isKinematic = false;
+                    track.Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                }
+                var start = new Vector3(110f, 50.04f, 100f);
+                heavy.ResetAt(start, Quaternion.identity);
+                light.ResetAt(start + Vector3.forward * 6.1f, Quaternion.Euler(0f, 180f, 0f));
+                Physics.SyncTransforms();
+                if (damage)
+                {
+                    mark.Damage.DamageModule(ModuleId.Engine, 300f);
+                    Assert.That(mark.Damage.Condition(ModuleId.Engine), Is.EqualTo(ModuleCondition.Critical));
+                }
+
+                for (var tick = 0; tick < 220; tick++)
+                {
+                    if (tick == 30)
+                    {
+                        var drive = TrackCommand.Mix(1f, 0f);
+                        heavy.SetCommand(drive);
+                        light.SetCommand(drive);
+                    }
+                    heavy.Step(.02f);
+                    light.Step(.02f);
+                    Physics.Simulate(.02f);
+                }
+                Assert.That((heavy.Body.rotation * Vector3.up).y, Is.GreaterThan(.95f));
+                Assert.That((light.Body.rotation * Vector3.up).y, Is.GreaterThan(.95f));
+                Assert.That(mark.Damage.Health, Is.EqualTo(650));
+                Assert.That(ft.Damage.Health, Is.EqualTo(500));
+                return heavy.Body.position.z - start.z;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ShoesAndGuideWheelsMoveThroughForwardReverseAndPivotTurns()
         {
             VehicleSelection.PlayerMarkI = true;
@@ -310,14 +577,15 @@ namespace Penetration.Tests
             Freeze(driver.Combat, new Vector3(0, 8, 0));
         }
 
-        private static void Freeze(CombatVehicle actor, Vector3 position)
+        private static void Freeze(CombatVehicle actor, Vector3 position, Quaternion? facing = null)
         {
             var track = actor.GetComponent<TrackedVehicle>();
-            track.ResetAt(position, Quaternion.identity);
+            var rotation = facing ?? Quaternion.identity;
+            track.ResetAt(position, rotation);
             track.enabled = false;
             track.Body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             track.Body.isKinematic = true;
-            actor.transform.SetPositionAndRotation(position, Quaternion.identity);
+            actor.transform.SetPositionAndRotation(position, rotation);
             Physics.SyncTransforms();
         }
 

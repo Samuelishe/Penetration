@@ -50,7 +50,9 @@ namespace Penetration.Tests
         [Test]
         public void ShotUsesMuzzleAndCanDestroyTargetFromSeveralHits()
         {
-            var aim = target.transform.TransformPoint(new Vector3(0f, .70f, 1.67f));
+            var visor = System.Array.Find(target.GetComponentsInChildren<MeshFilter>(),
+                mesh => mesh.name == "Driver_Visor_Hinge");
+            var aim = visor.transform.TransformPoint(visor.sharedMesh.bounds.center);
             SettleAim(aim);
             var muzzle = player.Mount.Muzzle.position;
             var spread = player.Weapon.Spread;
@@ -225,10 +227,11 @@ namespace Penetration.Tests
         {
             var ammo = target.Weapon.SelectedAmmo;
             ammo.Damage = 12;
-            var hullStart = new Vector3(0f, .70f, 2.7f);
+            var hullStart = new Vector3(0f, .88f, -2.7f);
             var turretStart = new Vector3(2.7f, 1.72f, .29f);
-            FireLocal(player, hullStart, Vector3.back, ammo);
+            FireLocal(player, hullStart, Vector3.forward, ammo);
             Assert.That(target.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(player.Damage.Condition(ModuleId.Engine), Is.EqualTo(ModuleCondition.Damaged));
             FireLocal(player, turretStart, Vector3.left, ammo);
             Assert.That(target.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
             Assert.That(world.ImpactCount(player), Is.EqualTo(2));
@@ -249,10 +252,60 @@ namespace Penetration.Tests
             Assert.That(Quaternion.Angle(turned, mark.transform.parent.rotation), Is.LessThan(.02f));
             Assert.That(mark.transform.localPosition, Is.EqualTo(local));
             Assert.That(player.Repair(), Is.True);
+            Assert.That(player.Damage.Condition(ModuleId.Engine), Is.EqualTo(ModuleCondition.Sound));
             Assert.That(world.ImpactCount(player), Is.EqualTo(2));
             driver.ResetToStart();
             Assert.That(world.ImpactCount(player), Is.Zero);
             Assert.That(mark.GetComponent<MeshRenderer>().enabled, Is.False);
+        }
+
+        [Test]
+        public void DetachedTurretFallsWithItsCastingAndResetRestoresBothShapes()
+        {
+            var turret = target.Mount.Turret;
+            var wreck = target.transform.Find("R2 physical outline");
+            var casting = wreck.Find("Girod casting").GetComponent<MeshCollider>();
+            var cupola = wreck.Find("Cupola").GetComponent<SphereCollider>();
+            var attached = turret.parent;
+            var castingPosition = casting.transform.localPosition;
+            var simulation = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            try
+            {
+                target.Damage.DamageModule(ModuleId.AmmoRack, 200f);
+                target.Damage.DamageModule(ModuleId.AmmoRack, 200f);
+                Assert.That(target.Damage.Cause, Is.EqualTo(DestructionCause.Ammunition));
+                var debris = turret.parent.GetComponent<Rigidbody>();
+                Assert.That(debris.useGravity, Is.True);
+                Assert.That(casting.attachedRigidbody, Is.SameAs(debris));
+                Assert.That(cupola.attachedRigidbody, Is.SameAs(debris));
+                Assert.That(wreck.Find("Girod casting"), Is.Null);
+                var start = debris.position;
+                var highest = start.y;
+                for (var tick = 0; tick < 225; tick++)
+                {
+                    Physics.Simulate(.02f);
+                    highest = Mathf.Max(highest, debris.position.y);
+                }
+
+                TestContext.WriteLine($"Turret launch {start.y:F2}, apex {highest:F2}, rest {debris.position.y:F2} m.");
+                Assert.That(highest - start.y, Is.GreaterThan(.35f));
+                Assert.That(highest - debris.position.y, Is.GreaterThan(.7f));
+                Assert.That(debris.linearVelocity.magnitude, Is.LessThan(.18f));
+                var nearTurret = casting.bounds.center + Vector3.up * .7f;
+                var support = Physics.RaycastAll(nearTurret, Vector3.down, 3f, Physics.AllLayers,
+                        QueryTriggerInteraction.Ignore);
+                Assert.That(System.Array.Exists(support, hit => hit.rigidbody != debris &&
+                    hit.point.y <= casting.bounds.center.y &&
+                    hit.point.y >= casting.bounds.min.y - .16f), Is.True);
+                target.ResetCombat();
+                Assert.That(turret.parent, Is.SameAs(attached));
+                Assert.That(casting.transform.parent, Is.SameAs(wreck));
+                Assert.That(cupola.transform.parent, Is.SameAs(wreck));
+                Assert.That(casting.transform.localPosition, Is.EqualTo(castingPosition));
+                Assert.That(debris.gameObject.activeSelf, Is.False);
+            }
+            finally { Physics.simulationMode = simulation; }
         }
 
         [Test]
@@ -471,7 +524,7 @@ namespace Penetration.Tests
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
 
             Shoot(center, front);
-            Assert.That(player.LastZone, Is.EqualTo("Смотровая щель мехвода"));
+            Assert.That(player.LastZone, Is.EqualTo("Щиток мехвода"));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
 
             var initialPosition = hatch.transform.TransformPoint(hatch.sharedMesh.bounds.center);
@@ -518,7 +571,7 @@ namespace Penetration.Tests
             Assert.That(Mathf.Abs(Vector3.Dot(crossing - spread.Center, viewNormal)), Is.LessThan(.001f));
         }
 
-        [TestCase("Смотровая щель мехвода", "Driver_Visor_Hinge")]
+        [TestCase("Щиток мехвода", "Driver_Visor_Hinge")]
         [TestCase("Верхний люк", "Cupola_Lid")]
         public void SettledShotsHitTheVisibleWeakSpotAt22Metres(string zoneLabel, string surfaceName)
         {

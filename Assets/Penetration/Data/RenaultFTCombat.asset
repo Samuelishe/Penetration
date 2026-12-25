@@ -20,8 +20,7 @@ MonoBehaviour:
   ExtinguisherCooldown: 15
   InteriorMinimumFraction: 0.40
   MinimumCrewEfficiency: 0.38
-  TacticalHullArmor: {x: 49, y: 34, z: 21}
-  TurretDebrisSize: {x: 0.86, y: 0.62, z: 0.88}
+  TacticalHullArmor: {x: 72, y: 34, z: 21}
   TurretDebrisMass: 520
   TurretLaunchSpeed: 4.5
   TurretSpin: 3
