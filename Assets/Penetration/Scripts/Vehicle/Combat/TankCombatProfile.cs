@@ -8,6 +8,7 @@ namespace Penetration.Combat
     public sealed class TankCombatProfile : ScriptableObject
     {
         public string Id;
+        public string ModelName;
         public WeaponDefinition MainWeapon;
         [Min(1)] public int Health = 280;
         public float RepairCooldown = 9f, ExtinguisherCooldown = 15f;

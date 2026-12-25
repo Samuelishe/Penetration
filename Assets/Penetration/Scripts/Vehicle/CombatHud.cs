@@ -10,10 +10,12 @@ namespace Penetration.Vehicle
         private ProvingGroundDriver driver;
         private PanelSettings panel;
         private VisualElement root, canvas, reloadBar, healthBar;
-        private Label health, speed, moduleSummary, repair, weapon, feedback, target, hint, scope, dead;
+        private Label health, speed, moduleSummary, repair, weapon, feedback, hint, scope, dead;
         private Label crewSummary, fire, hitLog;
         private Label[] modules, ammo;
         private float lastTextUpdate;
+        private BattleIndicators indicators;
+        internal bool VisibleForSmoke { private get; set; }
 
         private void Start()
         {
@@ -43,6 +45,8 @@ namespace Penetration.Vehicle
             canvas.style.position = Position.Absolute;
             canvas.style.left = canvas.style.top = canvas.style.right = canvas.style.bottom = 0;
             canvas.generateVisualContent += Reticle;
+            var world = driver.Duel != null ? driver.Duel.World : driver.Range.World;
+            indicators = new BattleIndicators(root, world, driver.Combat);
             root.Add(canvas);
 
             var left = Pod(root, 14, 16, 204, false);
@@ -66,8 +70,7 @@ namespace Penetration.Vehicle
                 ammo[index] = Add(right, "", "combat-ammo");
             repair = Add(right, "", "combat-caption");
 
-            target = CenterLabel(21, true, 270);
-            scope = CenterLabel(61, true, 176);
+            scope = CenterLabel(21, true, 176);
             feedback = CenterLabel(100, true, 270);
             hint = CenterLabel(22, false, 280);
             dead = CenterLabel(155, true, 250);
@@ -78,10 +81,12 @@ namespace Penetration.Vehicle
         private void LateUpdate()
         {
             if (root == null) return;
-            root.style.visibility = driver.Paused || !driver.HasControl ? Visibility.Hidden : Visibility.Visible;
+            root.style.visibility = !VisibleForSmoke && (driver.Paused || !driver.HasControl)
+                ? Visibility.Hidden : Visibility.Visible;
             if (driver.HasControl) canvas.MarkDirtyRepaint();
             var scale = Mathf.Clamp(Screen.height / 860f, 1f, 1.65f);
             if (!Mathf.Approximately(scale, panel.scale)) panel.scale = scale;
+            indicators.Update(driver.Orbit.Lens, Screen.width / panel.scale, Screen.height / panel.scale, Time.deltaTime);
             if (Time.unscaledTime < lastTextUpdate) return;
             lastTextUpdate = Time.unscaledTime + .065f;
 
@@ -157,15 +162,10 @@ namespace Penetration.Vehicle
                 "4 · ремкомплект готов";
             repair.text += "\n" + ExtinguisherText(actor);
 
-            var observed = driver.ObservedTarget;
-            target.text = observed == null
-                ? ""
-                : $"{observed.Label}   {observed.Damage.Health} / {observed.Damage.Maximum} HP";
             scope.text = driver.Orbit.IsScoped ? $"ОПТИКА  {driver.Orbit.ScopeMagnification:F1}×" : "";
             feedback.text = Time.time < actor.FeedbackUntil
-                ? actor.LastImpact.Victim is { BattleVisible: false }
-                    ? "Попадание вслепую"
-                    : Result(actor.LastImpact, actor.LastZone)
+                ? actor.LastImpact.Victim == null ? Result(actor.LastImpact, actor.LastZone) :
+                    actor.LastImpact.Victim.BattleVisible ? "" : "Попадание вслепую"
                 : driver.CoverBetweenGunAndTarget
                     ? "Препятствие перед стволом"
                     : actor.Mount.AtLimit
@@ -194,7 +194,6 @@ namespace Penetration.Vehicle
                 ? HitLine("Получено", actor.LastReceivedImpact) + "\n" + HitLine("Выстрел", actor.LastImpact)
                 : "";
 
-            SetLabelVisibility(target);
             SetLabelVisibility(scope);
             SetLabelVisibility(feedback);
             SetLabelVisibility(dead);
@@ -380,6 +379,7 @@ namespace Penetration.Vehicle
 
         private void OnDestroy()
         {
+            indicators?.Dispose();
             if (panel != null) Destroy(panel);
         }
     }

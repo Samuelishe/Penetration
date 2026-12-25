@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: RenaultFTCombat
   m_EditorClassIdentifier: Penetration.Vehicle::Penetration.Combat.TankCombatProfile
   Id: renault-ft.girod.sa18
+  ModelName: Renault FT
   MainWeapon: {fileID: 11400000, guid: a3d6c276bd7c7fa4d8a13b784e3805c7, type: 2}
   Health: 500
   RepairCooldown: 9

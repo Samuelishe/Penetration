@@ -18,6 +18,7 @@ namespace Penetration.Combat
         private Rigidbody body;
         private Renderer[] renders;
         private MaterialPropertyBlock burn;
+        private float indicatorHeight;
         private float smokeTimer;
         private Transform turretParent;
         private Vector3 turretPosition;
@@ -25,6 +26,9 @@ namespace Penetration.Combat
         private GameObject turretDebris;
         public TankCombatProfile Profile => profile;
         public string Label => label;
+        internal string ModelName => mount == null ? "Учебная мишень" :
+            string.IsNullOrEmpty(profile.ModelName) ? label : profile.ModelName;
+        internal Vector3 IndicatorAnchor => transform.TransformPoint(Vector3.up * indicatorHeight) + Vector3.up * .18f;
         public GunMount Mount => mount;
         public CombatWorld World { get; private set; }
         public VehicleDamageState Damage { get; private set; }
@@ -73,11 +77,21 @@ namespace Penetration.Combat
                 Armor.Add(new ArmorSurface(this, studyMesh, (_, _, _) => plate));
             }
             renders = GetComponentsInChildren<Renderer>();
+            foreach (var renderer in renders)
+            {
+                var matrix = transform.worldToLocalMatrix * renderer.localToWorldMatrix;
+                var bounds = renderer.localBounds;
+                var extent = bounds.extents;
+                var top = matrix.MultiplyPoint3x4(bounds.center).y + Mathf.Abs(matrix.m10) * extent.x +
+                          Mathf.Abs(matrix.m11) * extent.y + Mathf.Abs(matrix.m12) * extent.z;
+                indicatorHeight = Mathf.Max(indicatorHeight, top);
+            }
             burn = new MaterialPropertyBlock();
             burn.SetColor("_BaseColor", new Color(.20f, .19f, .17f, 1));
             Damage = new VehicleDamageState(profile);
             Layout = new DamageLayout(profile, transform, mount == null ? null : mount.Turret);
             Damage.Destroyed += Burn;
+            Damage.FireDamage += loss => World?.ReportFire(this, loss);
             Weapon = new WeaponState(profile.MainWeapon);
         }
 

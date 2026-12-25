@@ -141,11 +141,13 @@ namespace Penetration.Combat
         public readonly ModuleId Module;
         public readonly ModuleCondition ModuleState;
         public readonly CombatVehicle Victim;
+        public readonly DestructionCause Cause;
         public readonly string Ammunition, Armor, Components;
 
         public Impact(HitOutcome outcome, int damage = 0, ModuleId module = ModuleId.None,
             ModuleCondition moduleState = ModuleCondition.Sound, CombatVehicle victim = null,
-            string ammunition = null, string armor = null, string components = null)
+            string ammunition = null, string armor = null, string components = null,
+            DestructionCause cause = DestructionCause.None)
         {
             Outcome = outcome;
             Damage = damage;
@@ -155,9 +157,29 @@ namespace Penetration.Combat
             Ammunition = ammunition;
             Armor = armor;
             Components = components;
+            Cause = cause;
         }
 
         internal Impact Describe(CombatVehicle victim, string ammunition, string armor, string components = null) =>
-            new(Outcome, Damage, Module, ModuleState, victim, ammunition, armor, components ?? Components);
+            new(Outcome, Damage, Module, ModuleState, victim, ammunition, armor, components ?? Components, Cause);
+    }
+
+    internal enum BattleFeedbackKind { Damage, Blocked, Ricochet, ExternalModule, Fire, Detonation }
+
+    internal readonly struct BattleFeedback
+    {
+        internal readonly CombatVehicle Vehicle;
+        internal readonly BattleFeedbackKind Kind;
+        internal readonly int Damage;
+        internal readonly ModuleId Module;
+
+        internal BattleFeedback(CombatVehicle vehicle, BattleFeedbackKind kind, int damage = 0,
+            ModuleId module = ModuleId.None)
+        {
+            Vehicle = vehicle;
+            Kind = kind;
+            Damage = damage;
+            Module = module;
+        }
     }
 }

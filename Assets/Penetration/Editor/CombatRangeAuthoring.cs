@@ -52,6 +52,7 @@ namespace Penetration.EditorTools
                 });
             var profile = LoadOrCreate<TankCombatProfile>(Root + "Data/RenaultFTCombat.asset");
             profile.Id = "renault-ft.girod.sa18";
+            profile.ModelName = "Renault FT";
             profile.MainWeapon = definition;
             EditorUtility.SetDirty(definition);
             EditorUtility.SetDirty(profile);

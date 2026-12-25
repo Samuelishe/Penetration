@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using Penetration.Combat;
 using Penetration.Vehicle;
@@ -14,6 +15,7 @@ namespace Penetration.Tests
     {
         private CombatVehicle player, target;
         private CombatWorld world;
+        private readonly List<BattleFeedback> feedback = new();
 
         [UnitySetUp]
         public IEnumerator Load()
@@ -23,6 +25,8 @@ namespace Penetration.Tests
             player = driver.Range.Player;
             target = driver.Range.Targets[0];
             world = driver.Range.World;
+            feedback.Clear();
+            world.Feedback += feedback.Add;
             driver.enabled = false;
             yield return null;
             driver.ResetToStart();
@@ -57,6 +61,10 @@ namespace Penetration.Tests
             var direction = -cosine * hit.Normal + Mathf.Sqrt(1f - cosine * cosine) * tangent;
             Fire(hit.Point - direction * .03f, direction);
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(outcome));
+            Assert.That(feedback, Has.Count.EqualTo(1));
+            Assert.That(feedback[0].Kind, Is.EqualTo(outcome == HitOutcome.Ricochet
+                ? BattleFeedbackKind.Ricochet : BattleFeedbackKind.Blocked));
+            Assert.That(feedback[0].Damage, Is.Zero);
             Assert.That(target.Damage.Health, Is.EqualTo(500));
             var result = world.LastArmorResults[0];
             Assert.That(result.Facing, Is.EqualTo(cosine).Within(.01f));
@@ -193,6 +201,9 @@ namespace Penetration.Tests
             Assert.That(target.Damage.Condition(ModuleId.RightTrack), Is.EqualTo(ModuleCondition.Damaged));
             Assert.That(target.Damage.Health, Is.EqualTo(430));
             Assert.That(player.LastImpact.Damage, Is.EqualTo(70));
+            Assert.That(feedback, Has.Count.EqualTo(1));
+            Assert.That(feedback[0].Kind, Is.EqualTo(BattleFeedbackKind.Damage));
+            Assert.That(feedback[0].Damage, Is.EqualTo(70));
             var results = world.LastArmorResults;
             Assert.That(results.Count, Is.EqualTo(2));
             Assert.That(results[0].Impact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
@@ -209,6 +220,9 @@ namespace Penetration.Tests
             Assert.That(target.Damage.Health, Is.EqualTo(500));
             Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
             Assert.That(player.LastImpact.Damage, Is.Zero);
+            Assert.That(feedback, Has.Count.EqualTo(1));
+            Assert.That(feedback[0].Kind, Is.EqualTo(BattleFeedbackKind.ExternalModule));
+            Assert.That(feedback[0].Module, Is.EqualTo(ModuleId.RightTrack));
         }
 
         [Test]

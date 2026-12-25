@@ -108,6 +108,9 @@ namespace Penetration.Vehicle
             player.Attach(World);
             opponent.Attach(World);
             World.ResetShots();
+            World.Roster.Begin(seed);
+            World.Roster.Add(player, BattleTeam.First, false, PlayerNickname.Load());
+            World.Roster.Add(opponent, BattleTeam.Second, true);
             foreach (var obstacle in obstacles) obstacle.Restore();
             openingIndex = opening;
             var playerPose = playerSpawn;

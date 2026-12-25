@@ -35,6 +35,7 @@ namespace Penetration.Combat
             player.Attach(world);
             foreach (var target in props)
                 target.Attach(world);
+            ResetRoster();
             world.SetArmorObserver(player);
 #if UNITY_EDITOR
             gameObject.AddComponent<ArmorRangeDisplay>().Configure(world, player);
@@ -65,7 +66,16 @@ namespace Penetration.Combat
             player.ResetCombat();
             foreach (var target in props)
                 target.ResetCombat();
+            ResetRoster();
             ExerciseUsed = false;
+        }
+
+        private void ResetRoster()
+        {
+            world.Roster.Begin(0);
+            world.Roster.Add(player, BattleTeam.First, false, PlayerNickname.Load());
+            foreach (var target in props)
+                if (target != player) world.Roster.Add(target, BattleTeam.Neutral, false, target.Label);
         }
     }
 }

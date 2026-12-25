@@ -1,4 +1,5 @@
 using System;
+using Penetration.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -54,6 +55,7 @@ namespace Penetration.Vehicle
     public sealed class GameMenu : MonoBehaviour
     {
         private ProvingGroundGraphics graphics;
+        private string nickname;
         private bool settings;
         private bool loading;
 
@@ -61,6 +63,7 @@ namespace Penetration.Vehicle
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            nickname = PlayerNickname.Load();
             var requested = GameModes.RequestedScene(Environment.GetCommandLineArgs());
             if (requested != null)
                 Open(requested);
@@ -102,11 +105,22 @@ namespace Penetration.Vehicle
             ModeTheme.Fill(new Rect(x, y, 460f, 376f), ModeTheme.Panel);
             ModeTheme.Fill(new Rect(x, y, 460f, 3f), ModeTheme.Accent);
             GUI.Label(new Rect(x + 31f, y + 24f, 398f, 57f), Application.productName, ModeTheme.Title);
-            GUI.Label(new Rect(x + 34f, y + 84f, 392f, 22f), "Выбор режима", ModeTheme.Secondary);
+            GUI.Label(new Rect(x + 34f, y + 80f, 46f, 25f), "Ник", ModeTheme.Secondary);
+            GUI.SetNextControlName("PlayerNick");
+            nickname = GUI.TextField(new Rect(x + 80f, y + 79f, 234f, 25f), nickname, PlayerNickname.MaxLength);
+            var submit = Event.current.type == EventType.KeyDown &&
+                Event.current.keyCode is KeyCode.Return or KeyCode.KeypadEnter &&
+                GUI.GetNameOfFocusedControl() == "PlayerNick";
+            if (GUI.Button(new Rect(x + 322f, y + 79f, 104f, 25f), "Сохранить", ModeTheme.Button) || submit)
+            {
+                nickname = PlayerNickname.Save(nickname);
+                GUI.FocusControl(null);
+                if (submit) Event.current.Use();
+            }
             var row = new Rect(x + 34f, y + 116f, 392f, 43f);
-            if (GUI.Button(row, "Полигон", ModeTheme.Button)) Open(DuelMatch.RangeScene);
+            if (GUI.Button(row, "Полигон", ModeTheme.Button)) OpenBattle(DuelMatch.RangeScene);
             row.y += 52f;
-            if (GUI.Button(row, "Дуэль", ModeTheme.Button)) Open(DuelMatch.BattleScene);
+            if (GUI.Button(row, "Дуэль", ModeTheme.Button)) OpenBattle(DuelMatch.BattleScene);
             row.y += 52f;
             if (GUI.Button(row, "Просмотр брони", ModeTheme.Button)) Open(GameModes.Armor);
             row.y += 65f;
@@ -115,6 +129,12 @@ namespace Penetration.Vehicle
             row.x += 202f;
             if (GUI.Button(row, "Выход", ModeTheme.Button)) Application.Quit();
             GUI.Label(new Rect(x + 34f, y + 337f, 392f, 20f), Application.version, ModeTheme.Secondary);
+        }
+
+        private void OpenBattle(string scene)
+        {
+            nickname = PlayerNickname.Save(nickname);
+            Open(scene);
         }
     }
 

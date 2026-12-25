@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,6 +36,7 @@ namespace Penetration.Combat
 
         private readonly List<InFlight> shells = new();
         private readonly List<CombatVehicle> actors = new();
+        private readonly HashSet<CombatVehicle> notified = new();
         private RaycastHit[] hits = new RaycastHit[64];
         private readonly Collider[] overlaps = new Collider[32];
         private int nextShotId;
@@ -44,6 +46,9 @@ namespace Penetration.Combat
         public int ActiveShells => shells.Count;
         public int ResolvedShots { get; private set; }
         internal IReadOnlyList<ArmorResult> LastArmorResults { get; private set; }
+        internal BattleRoster Roster { get; } = new();
+        internal event Action<BattleFeedback> Feedback;
+        internal event Action<CombatVehicle, bool> VisibilityChanged;
 
         internal void Register(CombatVehicle actor) => actors.Add(actor);
         internal void Unregister(CombatVehicle actor) => actors.Remove(actor);
@@ -124,7 +129,42 @@ namespace Penetration.Combat
             if (shell.Shooter != null && shell.Shooter == debugObserver)
                 LastArmorResults = shell.ArmorResults;
             shell.Shooter?.Report(outcome, label);
+            PublishFeedback(shell.ArmorResults);
         }
+
+        private void PublishFeedback(List<ArmorResult> results)
+        {
+            if (results == null || Feedback == null) return;
+            notified.Clear();
+            // Последний значимый контакт с каждой машиной включает результат её основной брони.
+            for (var index = results.Count - 1; index >= 0; index--)
+            {
+                var hit = results[index].Impact;
+                if (hit.Victim == null || hit.Outcome == HitOutcome.ExternalModule &&
+                    string.IsNullOrEmpty(hit.Components) && hit.Damage == 0) continue;
+                if (!notified.Add(hit.Victim)) continue;
+                var kind = hit.Cause == DestructionCause.Ammunition ? BattleFeedbackKind.Detonation :
+                    hit.Damage > 0 ? BattleFeedbackKind.Damage : hit.Outcome switch
+                    {
+                        HitOutcome.Ricochet => BattleFeedbackKind.Ricochet,
+                        HitOutcome.ExternalModule => BattleFeedbackKind.ExternalModule,
+                        _ => BattleFeedbackKind.Blocked
+                    };
+                var module = hit.Outcome == HitOutcome.ExternalModule ? hit.Module : ModuleId.None;
+                if (kind is BattleFeedbackKind.Blocked or BattleFeedbackKind.Ricochet or BattleFeedbackKind.ExternalModule)
+                    for (var earlier = index - 1; earlier >= 0; earlier--)
+                    {
+                        var previous = results[earlier].Impact;
+                        if (previous.Victim != hit.Victim || previous.Outcome != HitOutcome.ExternalModule ||
+                            string.IsNullOrEmpty(previous.Components)) continue;
+                        module = previous.Module;
+                    }
+                Feedback.Invoke(new BattleFeedback(hit.Victim, kind, hit.Damage, module));
+            }
+        }
+
+        internal void ReportFire(CombatVehicle target, int loss) =>
+            Feedback?.Invoke(new BattleFeedback(target, BattleFeedbackKind.Fire, loss));
 
         private bool ResolveContact(ref InFlight shell, Vector3 direction, CombatContact hit, out Impact outcome)
         {
@@ -157,13 +197,15 @@ namespace Penetration.Combat
                     outcome = new Impact(resistance.Outcome, victim: hit.Owner);
                     if (resistance.Outcome == HitOutcome.Penetration)
                     {
+                        var before = hit.Owner.Damage.Health;
                         var dealt = hit.Owner.Damage.DamageModule(module, ammo.ModuleDamage);
                         shell.Crossed ??= new();
                         shell.Crossed.Add((hit.Owner, plate));
                         shell.Penetration = resistance.Margin;
-                        outcome = new Impact(HitOutcome.ExternalModule, 0, plate.Module,
+                        outcome = new Impact(HitOutcome.ExternalModule, before - hit.Owner.Damage.Health, plate.Module,
                             hit.Owner.Damage.Condition(plate.Module), hit.Owner, ammo.Label, plate.Label,
-                            dealt > 0f ? $"{hit.Owner.ModuleLabel(module)} −{dealt:0}" : null);
+                            dealt > 0f ? $"{hit.Owner.ModuleLabel(module)} −{dealt:0}" : null,
+                            before > 0 ? hit.Owner.Damage.Cause : DestructionCause.None);
                         shell.Shooter?.Report(outcome, plate.Label);
                         stopped = false;
                     }
@@ -308,6 +350,7 @@ namespace Penetration.Combat
 
         internal void SetActorVisible(CombatVehicle owner, bool visible)
         {
+            VisibilityChanged?.Invoke(owner, visible);
             decals?.SetVisible(owner, visible);
             if (visible) return;
             effects?.Clear();

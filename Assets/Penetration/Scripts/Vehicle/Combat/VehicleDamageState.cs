@@ -21,6 +21,7 @@ namespace Penetration.Combat
         private ModuleId burningModule;
 
         public event Action Destroyed;
+        internal event Action<int> FireDamage;
         public DestructionCause Cause { get; private set; }
         public int Health { get; private set; }
         public int Maximum => profile.Health;
@@ -85,8 +86,8 @@ namespace Penetration.Combat
         {
             if (IsDestroyed || !processed.Add(shot.Id)) return new Impact(HitOutcome.Blocked);
             if (resistance.Outcome != HitOutcome.Penetration) return new Impact(resistance.Outcome);
-            var loss = Mathf.Min(Health, Mathf.Max(0, shot.Ammunition.Damage));
-            Health -= loss;
+            var before = Health;
+            Health -= Mathf.Min(Health, Mathf.Max(0, shot.Ammunition.Damage));
             StringBuilder description = null;
             var primary = direct;
             if (direct != ModuleId.None)
@@ -106,8 +107,8 @@ namespace Penetration.Combat
                     Record(spec.Label, damage);
                 }
             if (Health == 0 && !IsDestroyed) Destroy(DestructionCause.Hull);
-            return new Impact(IsDestroyed ? HitOutcome.Destroyed : HitOutcome.Penetration, loss,
-                primary, Condition(primary), components: description?.ToString());
+            return new Impact(IsDestroyed ? HitOutcome.Destroyed : HitOutcome.Penetration, before - Health,
+                primary, Condition(primary), components: description?.ToString(), cause: Cause);
 
             bool AlreadyHit(ModuleId module)
             {
@@ -182,9 +183,11 @@ namespace Penetration.Combat
             FireRemaining = Mathf.Max(0f, FireRemaining - seconds);
             var whole = Mathf.FloorToInt(fireFraction);
             fireFraction -= whole;
-            Health = Mathf.Max(0, Health - whole);
+            var loss = Mathf.Min(Health, whole);
+            Health -= loss;
             if (Health == 0) Destroy(DestructionCause.Fire);
             if (FireRemaining == 0f) StopFire();
+            if (loss > 0) FireDamage?.Invoke(loss);
         }
 
         public bool Repair()
