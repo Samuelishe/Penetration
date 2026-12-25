@@ -29,7 +29,8 @@ namespace Penetration.Combat
         Penetration,
         Destroyed,
         OwnObstruction,
-        MuzzleInCover
+        MuzzleInCover,
+        ExternalModule
     }
 
     public enum AmmunitionAppearance

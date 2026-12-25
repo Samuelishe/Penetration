@@ -7,17 +7,35 @@ namespace Penetration.Combat
     [DisallowMultipleComponent]
     public sealed class CombatWorld : MonoBehaviour
     {
+        internal readonly struct ArmorResult
+        {
+            internal readonly CombatContact Contact;
+            internal readonly float Facing, Remaining;
+            internal readonly Impact Impact;
+            internal ArmorResult(CombatContact contact, float facing, float remaining, Impact impact)
+            {
+                Contact = contact;
+                Facing = facing;
+                Remaining = remaining;
+                Impact = impact;
+            }
+        }
+
         private struct InFlight
         {
             public Shot Shot;
             public CombatVehicle Shooter;
             public Vector3 Position, Velocity;
             public float Remaining;
+            public float Penetration;
             public LineRenderer Trace;
+            public HashSet<(CombatVehicle, ArmorPlate)> Crossed;
+            public List<ArmorResult> ArmorResults;
         }
 
         private readonly List<InFlight> shells = new();
-        private readonly RaycastHit[] hits = new RaycastHit[64];
+        private readonly List<CombatVehicle> actors = new();
+        private RaycastHit[] hits = new RaycastHit[64];
         private readonly Collider[] overlaps = new Collider[32];
         private int nextShotId;
         private PhysicsScene scenePhysics;
@@ -25,6 +43,10 @@ namespace Penetration.Combat
         private ImpactDecals decals;
         public int ActiveShells => shells.Count;
         public int ResolvedShots { get; private set; }
+        internal IReadOnlyList<ArmorResult> LastArmorResults { get; private set; }
+
+        internal void Register(CombatVehicle actor) => actors.Add(actor);
+        internal void Unregister(CombatVehicle actor) => actors.Remove(actor);
 
         private void Awake()
         {
@@ -40,7 +62,7 @@ namespace Penetration.Combat
             shells.Add(new InFlight
             {
                 Shot = shot, Shooter = shooter, Position = muzzle, Velocity = direction * ammo.Speed,
-                Remaining = ammo.Lifetime, Trace = visible ? effects?.NewTrace(muzzle) : null
+                Remaining = ammo.Lifetime, Penetration = ammo.Penetration, Trace = visible ? effects?.NewTrace(muzzle) : null
             });
             if (visible) effects?.Muzzle(muzzle, direction);
         }
@@ -58,21 +80,21 @@ namespace Penetration.Combat
                     ProjectileTrajectory.Displacement(shell.Velocity, shell.Shot.Ammunition.Drop, duration);
                 var length = displacement.magnitude;
                 var forward = length > 0f ? displacement / length : shell.Shot.Direction;
-                if (Trace(shell.Position, forward, length, shell.Shooter, out var hit, out var zone))
+                var stopped = false;
+                while (TraceSegment(shell.Position, forward, length, shell.Shooter, out var hit, out _,
+                           false, shell.Crossed))
                 {
-                    shells.RemoveAt(index);
-                    DeleteTrace(shell.Trace);
-                    Resolve(shell, forward, hit, zone);
-                    continue;
+                    if (!ResolveContact(ref shell, forward, hit, out var result)) continue;
+                    Finish(index, shell, result, hit.Plate?.Label);
+                    stopped = true;
+                    break;
                 }
+                if (stopped) continue;
 
                 shell.Remaining -= duration;
                 if (shell.Remaining <= 0f)
                 {
-                    shells.RemoveAt(index);
-                    DeleteTrace(shell.Trace);
-                    ResolvedShots++;
-                    shell.Shooter?.Report(new Impact(HitOutcome.Miss), null);
+                    Finish(index, shell, new Impact(HitOutcome.Miss), null);
                     continue;
                 }
 
@@ -88,53 +110,120 @@ namespace Penetration.Combat
             }
         }
 
-        private void Resolve(InFlight shell, Vector3 direction, RaycastHit hit, CombatHitZone zone)
+        private void Finish(int index, InFlight shell, Impact outcome, string label)
         {
+            shells.RemoveAt(index);
+            DeleteTrace(shell.Trace);
             ResolvedShots++;
-            var data = new Shot(shell.Shot.Id, shell.Shot.Ammunition, shell.Shot.Position, direction);
-            var outcome = zone != null ? zone.Owner.Receive(data, zone, hit.normal) : new Impact(HitOutcome.Terrain);
-            shell.Shooter?.Report(outcome, zone == null ? null : zone.Label);
-            var victim = HitOwner(hit.collider, zone);
-            if (zone == null && victim != null && !victim.BattleVisible) return;
-            decals.Add(data, outcome.Outcome, hit, zone, out var point, out var normal);
-            if (victim == null || victim.BattleVisible) effects?.Hit(outcome.Outcome, point, normal);
+            if (shell.ArmorResults != null && (outcome.Outcome is HitOutcome.Terrain or HitOutcome.Miss))
+            {
+                var last = shell.ArmorResults[^1];
+                outcome = last.Impact;
+                label = last.Contact.Plate.Label;
+            }
+            if (shell.Shooter != null && shell.Shooter == debugObserver)
+                LastArmorResults = shell.ArmorResults;
+            shell.Shooter?.Report(outcome, label);
         }
 
-        public bool Trace(Vector3 origin, Vector3 forward, float distance, CombatVehicle self, out RaycastHit closest,
-            out CombatHitZone zone, bool visibleOnly = false)
+        private bool ResolveContact(ref InFlight shell, Vector3 direction, CombatContact hit, out Impact outcome)
+        {
+            var ammo = shell.Shot.Ammunition;
+            ammo.Penetration = shell.Penetration;
+            var shot = new Shot(shell.Shot.Id, ammo, shell.Shot.Position, direction);
+            var plate = hit.Plate;
+            var stopped = true;
+            if (plate == null)
+                outcome = new Impact(HitOutcome.Terrain);
+            else
+            {
+                var facing = ArmorPlate.Facing(direction, hit.Normal);
+                var module = plate.Module;
+                if (module != ModuleId.None && shell.Crossed != null)
+                {
+                    foreach (var (owner, crossed) in shell.Crossed)
+                        if (owner == hit.Owner && crossed.Module == module)
+                        {
+                            module = ModuleId.None;
+                            break;
+                        }
+                }
+
+                if (!plate.External)
+                    outcome = hit.Owner.Receive(shot, plate, facing, module);
+                else if (facing < ArmorPlate.RicochetCosine)
+                    outcome = new Impact(HitOutcome.Ricochet, victim: hit.Owner);
+                else if (shell.Penetration < plate.Effective(facing))
+                    outcome = new Impact(HitOutcome.Blocked, victim: hit.Owner);
+                else
+                {
+                    hit.Owner.Damage.DamageModule(module);
+                    shell.Crossed ??= new();
+                    shell.Crossed.Add((hit.Owner, plate));
+                    shell.Penetration -= plate.Effective(facing);
+                    outcome = new Impact(HitOutcome.ExternalModule, 0, plate.Module,
+                        hit.Owner.Damage.Condition(plate.Module), hit.Owner);
+                    shell.Shooter?.Report(outcome, plate.Label);
+                    stopped = false;
+                }
+                shell.ArmorResults ??= new();
+                shell.ArmorResults.Add(new ArmorResult(hit, facing, stopped ? 0f : shell.Penetration, outcome));
+            }
+
+            if (hit.Owner == null || hit.Owner.BattleVisible)
+            {
+                decals.Add(shot, outcome.Outcome, hit, out var point, out var normal);
+                effects?.Hit(outcome.Outcome, point, normal);
+            }
+            return stopped;
+        }
+
+        private CombatVehicle debugObserver;
+        internal void SetArmorObserver(CombatVehicle observer) => debugObserver = observer;
+
+        public bool Trace(Vector3 origin, Vector3 forward, float distance, CombatVehicle self,
+            out CombatContact closest, out ArmorPlate plate, bool visibleOnly = false) =>
+            TraceSegment(origin, forward, distance, self, out closest, out plate, visibleOnly, null);
+
+        private bool TraceSegment(Vector3 origin, Vector3 forward, float distance, CombatVehicle self,
+            out CombatContact closest, out ArmorPlate plate, bool visibleOnly,
+            HashSet<(CombatVehicle, ArmorPlate)> crossed)
         {
             closest = default;
-            zone = null;
-            if (distance <= .001f) return false;
-            var best = distance + .001f;
-            var count = scenePhysics.Raycast(origin, forward, hits, distance, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Collide);
+            plate = null;
+            if (distance <= 0f || forward.sqrMagnitude < .00001f) return false;
+            var ray = new Ray(origin, forward);
+            var found = false;
+            int count;
+            do
+            {
+                count = scenePhysics.Raycast(origin, ray.direction, hits, distance, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                if (count < hits.Length) break;
+                System.Array.Resize(ref hits, hits.Length * 2);
+            } while (true);
+
             for (var index = 0; index < count; index++)
             {
                 var hit = hits[index];
-                if (hit.distance >= best) continue;
-                var collider = hit.collider;
-                CombatHitZone hitZone = null;
-                if (collider.isTrigger)
-                {
-                    if (!collider.TryGetComponent(out hitZone) || hitZone.Owner == self) continue;
-                }
-
-                if (self != null && collider.transform.IsChildOf(self.transform)) continue;
-                var owner = HitOwner(collider, hitZone);
-                if (visibleOnly && owner != null && !owner.BattleVisible) continue;
-                if (owner != null && owner.HitsWeakSpotThroughProxy(collider, new Ray(origin, forward), hit.distance))
+                if (found && hit.distance >= closest.Distance) continue;
+                if (self != null && hit.collider.transform.IsChildOf(self.transform)) continue;
+                var body = hit.collider.attachedRigidbody;
+                if (body != null && body.TryGetComponent<CombatVehicle>(out var actor) &&
+                    (actor.Armor.HasSurfaces || visibleOnly && !actor.BattleVisible))
                     continue;
-                best = hit.distance;
-                closest = hit;
-                zone = hitZone;
+                closest = new CombatContact(hit);
+                found = true;
             }
 
-            return closest.collider != null;
+            foreach (var actor in actors)
+            {
+                if (actor == self || !actor.isActiveAndEnabled || visibleOnly && !actor.BattleVisible) continue;
+                actor.Armor.Trace(ray, distance, crossed, ref closest, ref found);
+            }
+            plate = closest.Plate;
+            return found;
         }
-
-        private static CombatVehicle HitOwner(Collider collider, CombatHitZone zone) => zone != null ? zone.Owner :
-            collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<CombatVehicle>() : null;
 
         internal HitOutcome? FindMuzzleObstruction(CombatVehicle self, Vector3 breech, Vector3 muzzle,
             Vector3 direction)
@@ -161,7 +250,7 @@ namespace Penetration.Combat
         }
 
         internal bool Predict(CombatVehicle self, Vector3 muzzle, Vector3 direction, float seconds,
-            out Vector3 marker, out float travel, out CombatHitZone zone, bool visibleOnly = false)
+            out Vector3 marker, out float travel, out ArmorPlate zone, bool visibleOnly = false)
         {
             var ammo = self.Weapon.SelectedAmmo;
             var velocity = direction * ammo.Speed;
@@ -175,9 +264,9 @@ namespace Penetration.Combat
                 var segment = next - marker;
                 if (Trace(marker, segment.normalized, segment.magnitude, self, out var hit, out zone, visibleOnly))
                 {
-                    var fraction = hit.distance / segment.magnitude;
+                    var fraction = hit.Distance / segment.magnitude;
                     travel = ammo.Speed * (duration - seconds * (1f - fraction) / steps);
-                    marker = hit.point;
+                    marker = hit.Point;
                     return true;
                 }
 
@@ -204,6 +293,7 @@ namespace Penetration.Combat
             effects?.Clear();
             decals?.Clear();
             ResolvedShots = 0;
+            LastArmorResults = null;
         }
 
         internal void StopShells()

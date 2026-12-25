@@ -92,8 +92,8 @@ namespace Penetration.Vehicle
             var origin = actor.Mount.Muzzle.position;
             var segment = point - origin;
             return !actor.World.Trace(origin, segment.normalized, segment.magnitude, actor, out var hit,
-                       out var zone) || zone != null || hit.collider.attachedRigidbody != null &&
-                   hit.collider.attachedRigidbody.TryGetComponent<CombatVehicle>(out _);
+                       out var zone) || zone != null || hit.Collider.attachedRigidbody != null &&
+                   hit.Collider.attachedRigidbody.TryGetComponent<CombatVehicle>(out _);
         }
 
         private void BeginShot()

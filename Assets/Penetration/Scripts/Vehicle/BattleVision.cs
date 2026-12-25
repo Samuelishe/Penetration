@@ -55,7 +55,7 @@ namespace Penetration.Vehicle
             {
                 var segment = point - origin;
                 return !world.Trace(origin, segment.normalized, segment.magnitude, observer, out var hit, out _) ||
-                       hit.collider.transform.IsChildOf(target.transform);
+                       hit.Transform.IsChildOf(target.transform);
             }
         }
 

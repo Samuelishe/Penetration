@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Penetration.Combat
@@ -10,8 +9,9 @@ namespace Penetration.Combat
         [SerializeField] private TankCombatProfile profile;
         [SerializeField] private GunMount mount;
         [SerializeField] private MeshFilter[] sightingMeshes = Array.Empty<MeshFilter>();
+        [SerializeField] private ArmorBinding[] armorBindings = Array.Empty<ArmorBinding>();
         [SerializeField] private string label = "Renault FT";
-        private readonly Dictionary<Collider, Collider> weakSpotsByProxy = new();
+        internal ArmorModel Armor { get; private set; }
         private Rigidbody body;
         private Renderer[] renders;
         private MaterialPropertyBlock burn;
@@ -49,9 +49,21 @@ namespace Penetration.Combat
             if (profile == null || !profile.IsValid())
                 throw new InvalidOperationException($"Invalid combat profile on {name}");
             body = GetComponent<Rigidbody>();
-            foreach (var zone in GetComponentsInChildren<CombatHitZone>())
-                if (zone.OccludingProxy != null)
-                    weakSpotsByProxy.Add(zone.OccludingProxy, zone.GetComponent<Collider>());
+            Armor = new ArmorModel(transform);
+            if (armorBindings.Length > 0)
+            {
+                foreach (var binding in armorBindings)
+                    Armor.Add(new ArmorSurface(this, binding.Surface, (_, _, _) => binding.Plate));
+            }
+            else if (mount != null && profile.Id == RenaultFTArmor.ProfileId)
+                RenaultFTArmor.Bind(this, Armor);
+            else if (mount == null && GetComponentInChildren<CombatHitZone>() is { } studyZone &&
+                     transform.Find("Metal study target") is { } study &&
+                     study.TryGetComponent<MeshFilter>(out var studyMesh))
+            {
+                var plate = new ArmorPlate(studyZone.Label, studyZone.ProtectionAt(transform.forward));
+                Armor.Add(new ArmorSurface(this, studyMesh, (_, _, _) => plate));
+            }
             renders = GetComponentsInChildren<Renderer>();
             burn = new MaterialPropertyBlock();
             burn.SetColor("_BaseColor", new Color(.20f, .19f, .17f, 1));
@@ -60,14 +72,15 @@ namespace Penetration.Combat
             Weapon = new WeaponState(profile.MainWeapon);
         }
 
-        internal bool HitsWeakSpotThroughProxy(Collider proxy, Ray ray, float proxyDistance)
+        public void Attach(CombatWorld world)
         {
-            // Широкие оболочки R3 могут быть впереди точного коллайдера детали.
-            return weakSpotsByProxy.TryGetValue(proxy, out var weakSpot) &&
-                   weakSpot.Raycast(ray, out _, proxyDistance + .95f);
+            if (World == world) return;
+            if (World != null) World.Unregister(this);
+            World = world;
+            if (World != null) World.Register(this);
         }
 
-        public void Attach(CombatWorld world) => World = world;
+        private void OnDestroy() => Attach(null);
 
         public void ConfigureSighting(params MeshFilter[] meshes) => sightingMeshes = meshes;
 
@@ -190,6 +203,12 @@ namespace Penetration.Combat
         {
             var result = Damage.Apply(shot, zone.ProtectionAt(normal), Vector3.Dot(-shot.Direction, normal),
                 zone.Module);
+            return new Impact(result.Outcome, result.Damage, result.Module, result.ModuleState, this);
+        }
+
+        internal Impact Receive(Shot shot, ArmorPlate plate, float facing, ModuleId module)
+        {
+            var result = Damage.Apply(shot, plate.Millimeters, facing, module);
             return new Impact(result.Outcome, result.Damage, result.Module, result.ModuleState, this);
         }
 

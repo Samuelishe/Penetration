@@ -1,0 +1,193 @@
+using System;
+using System.Collections;
+using NUnit.Framework;
+using Penetration.Combat;
+using Penetration.Vehicle;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace Penetration.Tests
+{
+    public sealed class ArmorModelV2Tests
+    {
+        private CombatVehicle player, target;
+        private CombatWorld world;
+
+        [UnitySetUp]
+        public IEnumerator Load()
+        {
+            yield return SceneManager.LoadSceneAsync("ProvingGround", LoadSceneMode.Single);
+            var driver = Object.FindAnyObjectByType<ProvingGroundDriver>();
+            player = driver.Range.Player;
+            target = driver.Range.Targets[0];
+            world = driver.Range.World;
+            driver.enabled = false;
+            yield return null;
+            driver.ResetToStart();
+        }
+
+        [TestCase(.33f, 1.31f, 3f, -1f, "Верхний лоб", 75f, HitOutcome.Blocked)]
+        [TestCase(0f, .70f, 3f, -1f, "Нижний лоб", 49f, HitOutcome.Penetration)]
+        [TestCase(.12f, .76f, -2f, 1f, "Моторный отсек", 21f, HitOutcome.Penetration)]
+        public void VisibleHullPlates(float x, float y, float z, float sign, string label,
+            float thickness, HitOutcome outcome)
+        {
+            var origin = At(x, y, z);
+            var forward = target.transform.forward * sign;
+            Assert.That(world.Trace(origin, forward, 3f, player, out var hit, out var plate), Is.True);
+            Assert.That(hit.Owner, Is.SameAs(target));
+            Assert.That(hit.Surface.Visual.name, Is.EqualTo("Hull"));
+            Assert.That(plate.Label, Is.EqualTo(label));
+            Assert.That(plate.Millimeters, Is.EqualTo(thickness));
+            Fire(origin, forward);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(outcome));
+            Assert.That(target.Damage.Health, Is.EqualTo(outcome == HitOutcome.Blocked ? 500 : 430));
+            Assert.That(Vector3.Distance(world.RecentImpactPosition(target), hit.Point), Is.LessThan(.10f));
+        }
+
+        [TestCase(.58f, HitOutcome.Blocked)]
+        [TestCase(.12f, HitOutcome.Ricochet)]
+        public void ObliquityUsesTriangleNormal(float cosine, HitOutcome outcome)
+        {
+            Assert.That(world.Trace(At(0, .70f, 3), -target.transform.forward, 3f, player, out var hit, out _),
+                Is.True);
+            var tangent = Vector3.Cross(hit.Normal, target.transform.right).normalized;
+            var direction = -cosine * hit.Normal + Mathf.Sqrt(1f - cosine * cosine) * tangent;
+            Fire(hit.Point - direction * .03f, direction);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(outcome));
+            Assert.That(target.Damage.Health, Is.EqualTo(500));
+            var result = world.LastArmorResults[0];
+            Assert.That(result.Facing, Is.EqualTo(cosine).Within(.01f));
+        }
+
+        [Test]
+        public void SlitAndHatchCoverTheirUnderlyingPlates()
+        {
+            var slit = FindMesh("Driver_Visor_Hinge");
+            var materials = slit.GetComponent<MeshRenderer>().sharedMaterials;
+            var recess = Array.FindIndex(materials, material => material.name == "Recesses");
+            Assert.That(recess, Is.GreaterThanOrEqualTo(0));
+            var vertices = slit.sharedMesh.vertices;
+            var indices = slit.sharedMesh.GetTriangles(recess);
+            var bounds = new Bounds(vertices[indices[0]], Vector3.zero);
+            foreach (var index in indices) bounds.Encapsulate(vertices[index]);
+            var point = slit.transform.TransformPoint(bounds.center);
+            var front = target.transform.forward;
+
+            Fire(point + front + target.transform.right * .15f, -front);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Fire(point + front, -front);
+            Assert.That(player.LastZone, Is.EqualTo("Смотровая щель мехвода"));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+
+            var hatch = FindMesh("Cupola_Lid");
+            var center = hatch.transform.TransformPoint(hatch.sharedMesh.bounds.center);
+            target.Control(new WeaponCommand(target.transform.position + target.transform.right * 20f), .8f);
+            var after = hatch.transform.TransformPoint(hatch.sharedMesh.bounds.center);
+            Assert.That(Vector3.Distance(center, after), Is.GreaterThan(.02f));
+            Fire(after + .055f * target.transform.right + .02f * front + target.transform.up,
+                -target.transform.up);
+            Assert.That(player.LastZone, Is.EqualTo("Верхний люк"));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+            Assert.That(target.Damage.Health, Is.EqualTo(360));
+        }
+
+        [TestCase(.002f)]
+        [TestCase(.02f)]
+        public void TrackAndHullResolveExactlyOnce(float step)
+        {
+            var direction = -target.transform.right;
+            var origin = SideOverlap(direction);
+            Fire(origin, direction, step);
+            Assert.That(target.Damage.Condition(ModuleId.RightTrack), Is.EqualTo(ModuleCondition.Damaged));
+            Assert.That(target.Damage.Health, Is.EqualTo(430));
+            Assert.That(player.LastImpact.Damage, Is.EqualTo(70));
+            var results = world.LastArmorResults;
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results[0].Impact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
+            Assert.That(results[0].Remaining, Is.LessThan(53f));
+            Assert.That(results[1].Impact.Outcome, Is.EqualTo(HitOutcome.Penetration));
+        }
+
+        [Test]
+        public void TrackOnlyPreservesHp()
+        {
+            Fire(At(2f, .27f, .64f), -target.transform.right);
+            Assert.That(target.Damage.Condition(ModuleId.RightTrack), Is.EqualTo(ModuleCondition.Damaged));
+            Assert.That(target.Damage.Health, Is.EqualTo(500));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.ExternalModule));
+            Assert.That(player.LastImpact.Damage, Is.Zero);
+        }
+
+        [Test]
+        public void ResidualPenetrationCanStopAtTheHull()
+        {
+            var direction = -target.transform.right;
+            Fire(SideOverlap(direction), direction, penetration: 43f);
+            Assert.That(target.Damage.Condition(ModuleId.RightTrack), Is.EqualTo(ModuleCondition.Damaged));
+            Assert.That(target.Damage.Health, Is.EqualTo(500));
+            Assert.That(world.LastArmorResults.Count, Is.EqualTo(2));
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+        }
+
+        [Test]
+        public void MantletAndBarrelAreSeparateZones()
+        {
+            var front = target.transform.forward;
+            Assert.That(world.Trace(At(.103f, 1.63f, 2f), -front, 2f, player, out var hit, out var plate), Is.True);
+            Assert.That(hit.Owner, Is.SameAs(target));
+            Assert.That(plate.Label, Is.EqualTo("Маска орудия"));
+            Assert.That(plate.External, Is.False);
+            Fire(hit.Point + front * .03f, -front);
+            Assert.That(player.LastImpact.Outcome, Is.EqualTo(HitOutcome.Blocked));
+            Assert.That(world.Trace(At(-.033f, 1.694f, 2f), -front, 2f, player, out hit, out plate), Is.True);
+            Assert.That(hit.Surface.Visual, Is.SameAs(target.Mount.RecoilSurface));
+            Assert.That(plate.Label, Is.EqualTo("Орудие"));
+            Assert.That(plate.External, Is.True);
+        }
+
+        [Test]
+        public void EmptySpaceBesidePlateIsNotArmor()
+        {
+            Assert.That(world.Trace(At(.48f, 1.34f, 2f), -target.transform.forward, 1.15f, player,
+                out var contact, out _), Is.False, contact.Plate?.Label);
+        }
+
+        private Vector3 At(float x, float y, float z) => target.transform.TransformPoint(new Vector3(x, y, z));
+
+        private MeshFilter FindMesh(string part) =>
+            Array.Find(target.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == part);
+
+        private Vector3 SideOverlap(Vector3 direction)
+        {
+            // Ищем боковое перекрытие, где горизонтальный луч встречает и ходовую, и корпус под прямым углом.
+            for (var height = .49f; height <= .72f; height += .03f)
+            for (var z = -.55f; z <= 1.38f; z += .07f)
+            {
+                var origin = At(2f, height, z);
+                if (!world.Trace(origin, direction, 2f, player, out var track, out var outer) ||
+                    outer?.Module != ModuleId.RightTrack || ArmorPlate.Facing(direction, track.Normal) < .92f)
+                    continue;
+                if (!world.Trace(At(.51f, height, z), direction, .30f, player, out var hull, out var inner) ||
+                    inner == null || inner.External || ArmorPlate.Facing(direction, hull.Normal) < .80f)
+                    continue;
+                return origin;
+            }
+            throw new AssertionException("No clear broadside overlap between right running gear and hull.");
+        }
+
+        private void Fire(Vector3 origin, Vector3 direction, float step = .02f, float penetration = 68f)
+        {
+            world.ResetShots();
+            var ammo = player.Weapon.SelectedAmmo;
+            ammo.Drop = 0f;
+            ammo.Penetration = penetration;
+            world.Launch(player, ammo, origin, direction);
+            for (var index = 0; index < Mathf.CeilToInt(ammo.Lifetime / step) + 1 && world.ActiveShells > 0; index++)
+                world.Step(step);
+            Assert.That(world.ResolvedShots, Is.EqualTo(1));
+        }
+    }
+}

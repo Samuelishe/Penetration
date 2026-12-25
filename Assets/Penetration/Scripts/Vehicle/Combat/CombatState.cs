@@ -109,7 +109,7 @@ namespace Penetration.Combat
         {
             if (IsDestroyed || !processed.Add(shot.Id)) return new Impact(HitOutcome.Blocked);
             facing = Mathf.Clamp01(facing);
-            if (facing < .24f) return new Impact(HitOutcome.Ricochet);
+            if (facing < ArmorPlate.RicochetCosine) return new Impact(HitOutcome.Ricochet);
             if (shot.Ammunition.Penetration < protection / facing) return new Impact(HitOutcome.Blocked);
             if (module != ModuleId.None) DamageModule(module);
             var loss = Mathf.Min(Health, Mathf.Max(0, shot.Ammunition.Damage));

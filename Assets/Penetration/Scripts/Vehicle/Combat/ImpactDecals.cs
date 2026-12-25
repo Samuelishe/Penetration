@@ -57,11 +57,11 @@ namespace Penetration.Combat
             return position;
         }
 
-        public void Add(Shot shot, HitOutcome result, RaycastHit contact, CombatHitZone zone,
+        public void Add(Shot shot, HitOutcome result, CombatContact contact,
             out Vector3 position, out Vector3 normal)
         {
-            position = contact.point;
-            normal = contact.normal;
+            position = contact.Point;
+            normal = contact.Normal;
             if (material == null) return;
             var variation = new System.Random(unchecked(shot.Id * 16777619));
             var seed = (float)variation.NextDouble();
@@ -70,19 +70,19 @@ namespace Penetration.Combat
             var highExplosive = shot.Ammunition.Appearance == AmmunitionAppearance.HighExplosive;
             var style = result switch
             {
-                HitOutcome.Penetration or HitOutcome.Destroyed => 0,
+                HitOutcome.Penetration or HitOutcome.Destroyed or HitOutcome.ExternalModule => 0,
                 HitOutcome.Ricochet => 2,
                 HitOutcome.Terrain => 3,
                 _ => 1
             };
 
-            if (zone == null && contact.collider is TerrainCollider terrain)
+            if (contact.Collider is TerrainCollider terrain)
             {
                 var ground = surfaces.Ground(terrain, position, Vector2.one * (.22f * scale), angle);
                 if (ground != null) Add(ground, terrain.transform, null, 4, seed, highExplosive);
                 return;
             }
-            if (!surfaces.Fit(zone, contact, shot.Direction, out var surface)) return;
+            if (!surfaces.Fit(contact, shot.Direction, out var surface)) return;
 
             position = surface.Point;
             normal = surface.Normal;
@@ -95,7 +95,7 @@ namespace Penetration.Combat
             var extents = style == 2 ? new Vector2(.255f, .075f) :
                 Vector2.one * (highExplosive ? .24f : style == 0 ? .155f : .145f);
             var patch = surfaces.Patch(surface, rotated, extents * scale);
-            if (patch != null) Add(patch, surface.Visual.transform, zone == null ? null : zone.Owner, style, seed, highExplosive);
+            if (patch != null) Add(patch, surface.Visual.transform, contact.Owner, style, seed, highExplosive);
         }
 
         private void Add(Mesh mesh, Transform parent, CombatVehicle vehicle, int style, float seed, bool highExplosive)

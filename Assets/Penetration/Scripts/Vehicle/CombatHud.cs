@@ -158,7 +158,7 @@ namespace Penetration.Vehicle
             {
                 hint.text = driver.Range.AtServicePad && !driver.Range.ExerciseUsed
                     ? "T · учебное повреждение"
-                    : "R · сброс    F2 · бой 1×1";
+                    : "R · сброс    F2 · бой 1×1    F4 · броня";
                 dead.text = actor.IsDestroyed ? "Танк уничтожен  ·  R — сброс" : "";
             }
 
@@ -271,6 +271,7 @@ namespace Penetration.Vehicle
             HitOutcome.Destroyed => "Цель уничтожена",
             HitOutcome.Ricochet => $"Рикошет · {zone}",
             HitOutcome.Blocked => $"Непробитие · {zone}",
+            HitOutcome.ExternalModule => $"Внешний модуль · {zone}",
             HitOutcome.OwnObstruction => "Ствол перекрыт корпусом",
             HitOutcome.MuzzleInCover => "Ствол в препятствии",
             HitOutcome.Terrain => "Попадание в препятствие",

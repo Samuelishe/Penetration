@@ -253,10 +253,10 @@ namespace Penetration.Vehicle
             var measuredDistance = MaximumAimDistance;
             observedTarget = null;
             if (world.Trace(cameraRay.origin, cameraRay.direction, MaximumAimDistance, combat, out var selected,
-                    out var zone, visibleOnly: duel != null))
+                    out _, visibleOnly: duel != null))
             {
-                measuredDistance = selected.distance;
-                observedTarget = zone?.Owner;
+                measuredDistance = selected.Distance;
+                observedTarget = selected.Owner;
             }
 
             UpdateAimDistance(Mathf.Max(.15f, measuredDistance), seconds);

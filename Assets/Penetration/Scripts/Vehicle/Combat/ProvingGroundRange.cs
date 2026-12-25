@@ -35,6 +35,7 @@ namespace Penetration.Combat
             player.Attach(world);
             foreach (var target in props)
                 target.Attach(world);
+            gameObject.AddComponent<ArmorRangeDisplay>().Configure(world, player);
         }
 
         public bool ServiceExercise()

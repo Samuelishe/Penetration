@@ -15,6 +15,7 @@ namespace Penetration.Combat
         public Transform Muzzle => muzzle;
         public Transform Turret => turret;
         public Transform ElevatingPart => pitch;
+        internal MeshFilter RecoilSurface { get; private set; }
         public Vector3 Direction => muzzle.TransformDirection(forwardAxis).normalized;
         public float Yaw { get; private set; }
         public float Elevation { get; private set; }
@@ -41,7 +42,8 @@ namespace Penetration.Combat
             {
                 var mesh = new GameObject("Visual gun recoil");
                 mesh.transform.SetParent(pitch, false);
-                mesh.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+                RecoilSurface = mesh.AddComponent<MeshFilter>();
+                RecoilSurface.sharedMesh = source.sharedMesh;
                 recoilMesh = mesh.AddComponent<MeshRenderer>();
                 recoilMesh.sharedMaterials = materialSource.sharedMaterials;
                 recoilMesh.shadowCastingMode = materialSource.shadowCastingMode;

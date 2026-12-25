@@ -37,31 +37,20 @@ namespace Penetration.Combat
         private readonly List<Vector2> uv = new();
         private readonly List<int> triangles = new();
 
-        public bool Fit(CombatHitZone zone, RaycastHit contact, Vector3 direction, out Surface surface)
+        public bool Fit(CombatContact contact, Vector3 direction, out Surface surface)
         {
+            if (contact.Surface != null)
+            {
+                surface = new Surface(contact.Surface.Visual, contact.Point, contact.Normal);
+                return true;
+            }
             candidates.Clear();
-            var root = zone != null ? zone.VisualRoot : contact.collider.transform;
-            root.GetComponentsInChildren(false, candidates);
-            var exclude = zone == null || zone.Owner.Mount == null ? null :
-                root == zone.Owner.transform ? zone.Owner.Mount.Turret :
-                root == zone.Owner.Mount.Turret ? zone.Owner.Mount.ElevatingPart : null;
-
-            if (Find(contact.point, direction, .55f, .50f, exclude, out surface)) return true;
-            var inward = -contact.normal;
-            if (Find(contact.point, inward, .16f, .35f, exclude, out surface)) return true;
-
-            // Триггер может вынести точку на несколько сантиметров за край обшивки.
-            var right = Vector3.Cross(contact.normal, Vector3.up).normalized;
-            if (right.sqrMagnitude < .01f) right = Vector3.right;
-            var up = Vector3.Cross(contact.normal, right);
-            const float tolerance = .035f;
-            return Find(contact.point + right * tolerance, inward, .16f, .35f, exclude, out surface) ||
-                Find(contact.point - right * tolerance, inward, .16f, .35f, exclude, out surface) ||
-                Find(contact.point + up * tolerance, inward, .16f, .35f, exclude, out surface) ||
-                Find(contact.point - up * tolerance, inward, .16f, .35f, exclude, out surface);
+            contact.Collider.transform.GetComponentsInChildren(false, candidates);
+            return Find(contact.Point, direction, .55f, .50f, out surface) ||
+                   Find(contact.Point, -contact.Normal, .16f, .35f, out surface);
         }
 
-        private bool Find(Vector3 contact, Vector3 direction, float before, float after, Transform exclude,
+        private bool Find(Vector3 contact, Vector3 direction, float before, float after,
             out Surface surface)
         {
             surface = default;
@@ -70,7 +59,7 @@ namespace Penetration.Combat
             foreach (var filter in candidates)
             {
                 var mesh = filter.sharedMesh;
-                if (mesh == null || !mesh.isReadable || exclude != null && filter.transform.IsChildOf(exclude) ||
+                if (mesh == null || !mesh.isReadable ||
                     !filter.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled ||
                     !renderer.bounds.IntersectRay(ray, out var nearby) || nearby > distance)
                     continue;

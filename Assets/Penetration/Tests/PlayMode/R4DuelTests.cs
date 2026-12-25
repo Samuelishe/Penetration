@@ -213,7 +213,7 @@ namespace Penetration.Tests
                 {
                     var segment = point - muzzle;
                     return !duel.World.Trace(muzzle, segment.normalized, segment.magnitude, duel.Player,
-                        out var hit, out _) || hit.collider.transform.IsChildOf(duel.Opponent.transform);
+                        out var hit, out _) || hit.Transform.IsChildOf(duel.Opponent.transform);
                 }
             }
 
@@ -280,7 +280,7 @@ namespace Penetration.Tests
             Assert.That(duel.PlayerSight.Visible && duel.BotSight.Visible, Is.True);
             Assert.That(duel.World.Trace(new Vector3(0f, 31.3f, -7f), Vector3.forward, 15f, duel.Player,
                 out var contact, out _, true), Is.True);
-            Assert.That(contact.collider.gameObject, Is.EqualTo(wall));
+            Assert.That(contact.Collider.gameObject, Is.EqualTo(wall));
             Elevated(playerTracks, 0f, -7.8f, 0f);
             duel.Observe();
             Assert.That(duel.PlayerSight.Visible || duel.BotSight.Visible, Is.False);
@@ -304,7 +304,7 @@ namespace Penetration.Tests
             var direction = opponent.transform.forward;
             var origin = point - direction * 4f;
             var trace = duel.World.Trace(origin, direction, 6f, duel.Player, out var selected, out _, true);
-            Assert.That(trace && selected.collider.transform.IsChildOf(opponent.transform), Is.False);
+            Assert.That(trace && selected.Transform.IsChildOf(opponent.transform), Is.False);
             duel.World.Launch(duel.Player, duel.Player.Weapon.SelectedAmmo, origin, direction);
             for (var step = 0; step < 16 && duel.World.ActiveShells > 0; step++) duel.World.Step(Dt);
             Assert.That(opponent.Damage.Health, Is.EqualTo(430));

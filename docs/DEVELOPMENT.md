@@ -34,6 +34,9 @@ Smoke открывает окно 840 × 480, сохраняет кадр и л�
 
 `pwsh -NoProfile -File eng/unity.ps1 -Action SyncRider` вызывает генератор Unity Rider Editor. Открыть `Penetration.slnx` или сгенерированный `Penetration.sln`. После изменений набора проектов обновить общую `.slnx` из сгенерированной `.sln`. [Подключение Unity к Rider](https://www.jetbrains.com/help/rider/Unity.html)
 
+После переноса изменений на другой ПК заново синхронизировать локальные `.csproj`. Если Rider не разрешает тип,
+проверить наличие файла в `Compile Include`, ссылки между проектами и свежий результат компиляции Unity.
+
 ## Git и поставка
 
 В Git входят `.meta`, manifest и lock, ProjectSettings, код, документация, исходные ассеты и `Penetration.slnx`. `.gitignore` исключает локальные `.csproj` и `.sln`, кэши, сборки и временные рендеры.
